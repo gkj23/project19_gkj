@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图像缩放实验室 · Project 19</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e1219;--panel:#171d27;--line:#2d3645;--ink:#f2f6fc;--soft:#aab8ca;--green:#73e7cb;--black:#0c1016}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:14px;white-space:nowrap;transition:background .15s,color .15s}
+button:hover{background:#2b3848;color:white}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
+[hidden]{display:none!important}
+.wrap{width:min(1376px,94%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#121720}
+.bar,.brand,nav,.tools,.lead,.row,.toolbar,.seg,.control,.number,.scale,.summary,.readout,.pairbar,footer{display:flex;align-items:center}
+.bar,.lead,.row,.toolbar,.control,.summary,.readout,footer{justify-content:space-between}
+.bar{height:74px}
+.brand{font-size:17px;font-weight:650;line-height:1.45;gap:12px;letter-spacing:1px}
+.brand svg,.link,code,#step,.eyebrow{color:var(--green)}
+.brand small{display:block;color:var(--soft);font:10px/1.8 Consolas,monospace;letter-spacing:1.45px}
+nav{height:100%;gap:16px}
+nav button,.link,.seg button{border:0;color:var(--soft)}
+nav button{height:100%;font-size:15px;padding:0 16px;border-radius:0;border-bottom:3px solid transparent}
+nav .on{color:var(--green);border-bottom-color:currentColor;font-weight:600}
+.tools{gap:10px}
+#full{padding:7px 10px}
+#full svg{margin:0}
+.lead{padding:clamp(18px,3.8vh,40px) 0 24px}
+h1,h3,p{margin:0}
+h1{font-size:clamp(24px,2.4vw,36px);line-height:1.35;letter-spacing:.03em;font-weight:650}
+h3{font-size:16px;font-weight:600}
+p,.mono,.muted,footer,.scale,.legend,.ratio,#residual{color:var(--soft)}
+.lead p{margin-top:7px;font-size:15px}
+.mono,code,.ratio,.number,.eyebrow{font-family:Consolas,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+.eyebrow{font-size:12px;letter-spacing:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26vw,372px);gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.visual{display:flex;flex-direction:column;min-width:0}
+.toolbar,.pairbar{padding:14px 20px;gap:16px}
+.seg{background:#0e141d;gap:2px;border-radius:9px;padding:4px}
+.seg button{padding:5px 14px;border-radius:6px}
+.seg .on{background:#303c4d;color:white;box-shadow:0 1px 3px #0002}
+.mono{font-size:14px}
+.stage,.field{display:flex;justify-content:center;align-items:center;position:relative;background-color:#0c1119;background-image:radial-gradient(#253041 1px,transparent 1px);background-size:16px 16px}
+/* 画布按容器缩放，切换样例时不反过来撑高容器。 */
+.stage{contain:size;gap:13px;min-height:320px;flex:1;overflow:hidden;padding:0 16px;border-block:1px solid var(--line)}
+#split,.side{position:relative;display:flex;align-items:center;justify-content:center}
+canvas{display:block;width:100%;height:auto}
+#standard,.divider,#wipe{position:absolute;inset:0}
+.divider{pointer-events:none;width:2px;background:#fff;height:100%;box-shadow:0 0 4px #0006;transform:translateX(-1px)}
+.divider b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;color:#101822;border-radius:50%;width:40px;height:40px;text-align:center;line-height:37px;font-size:20px;box-shadow:0 2px 10px #0003}
+#wipe{appearance:none;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#split:focus-within .divider b{outline:3px solid var(--green)}
+.corner{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none}
+.tag{background:#0b141fdf;border:1px solid #ffffff27;padding:4px 11px;font-size:13px;letter-spacing:.05em;border-radius:7px}
+.side .tag{position:absolute;top:9px;left:9px}
+.stage[data-tag-position="bottom"] .side .tag{top:auto;bottom:9px}
+.stage[data-tag-position="right"] .side .tag{left:auto;right:9px}
+.teal{background:#0a302df2;color:#96ffe7;border-color:#76dfc754}
+.profile{padding:14px 21px 10px}
+.profile strong,.muted{font-size:13px}
+#chart{height:55px;margin-top:8px}
+.controls{padding:22px;display:flex;flex-direction:column}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 0 22px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.thumbs button{padding:0;overflow:hidden;position:relative;border:2px solid transparent}
+.thumbs img{display:block;width:100%;aspect-ratio:1.29;object-fit:cover}
+.thumbs span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#05101dd9);padding:14px 0 4px;font-size:13px}
+.thumbs .on{border-color:var(--green)}
+.link{color:var(--green);padding:3px 0;font-size:13px}
+.control{margin:16px 0 7px;font-size:14px}
+.number{background:#10151e;border:1px solid #354354;border-radius:7px;padding:4px 10px;gap:5px;color:var(--soft)}
+.number input{color:var(--ink);width:59px;font-size:15px;padding:0;background:transparent;border:none;text-align:right}
+.ratio{margin-left:7px;font-size:13px}
+input[type=range]:not(#wipe){margin:0 0 8px;accent-color:var(--green);cursor:pointer;height:20px}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 22px}
+#presets button{border-color:#3a4658;padding:8px;font-size:14px}
+#presets button.on{background:#183934;color:var(--green);border-color:#37685d}
+.primary{margin-top:auto;width:100%;font-weight:650;padding:11px;background:var(--green);color:#08221e;border:0;font-size:15px}
+.primary:hover{background:#abf9e6;color:#08221e}
+footer{padding:21px 0 22px;font-size:12px;gap:12px;color:#8595ab}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+article.panel{min-width:0}
+article .row{padding:16px 19px}
+article p{padding:12px 19px 19px;font-size:14px;line-height:1.8}
+article canvas{cursor:crosshair}
+.scale{font:13px/1.4 Consolas,"Microsoft YaHei",monospace;gap:12px;margin:16px 19px 0}
+.scale i{height:8px;flex:1;border-radius:3px}
+.gray{background:linear-gradient(90deg,black,white)}
+.vir{background:linear-gradient(90deg,#27154c,#25538b,#238e91,#69c67c,#fee969)}
+.diverge{background:linear-gradient(90deg,#397bd4,#f6f7ed,#fd8243)}
+.heat{background:linear-gradient(90deg,#101726,#28629d,#38d3bd,#ffda67)}
+.readout,.summary{padding:20px 22px;gap:15px}
+.pairbar label{margin-left:auto}
+#pw{width:22%;margin:0}
+#frames canvas{cursor:pointer;max-width:100%;max-height:100%;object-fit:contain}
+.field{height:clamp(206px,31vh,340px)}
+#frames p b{color:var(--ink);font:600 24px/1.5 Consolas,monospace;display:block}
+#frames p span{color:var(--green)}
+.summary h3{color:var(--green);font-size:20px}
+.summary p{margin-top:5px;font-size:14px}
+.legend{width:265px;flex-shrink:0;text-align:center;font-size:13px}
+.legend .scale{margin:0 0 6px}
+#guide{margin:14px 0 0;padding:13px 20px;border-color:#34675d}
+#guide p{color:#e8f1f5;font-size:16px;margin-top:5px}
+#guide button{padding:4px 10px}
+#warning{background:#46251f;color:#ffd2af;margin-bottom:12px;padding:12px}
+#working{position:fixed;inset:0;background:#0b141fd9;display:grid;place-items:center;color:var(--green);font-size:19px;z-index:5}
+@media(min-width:1001px) and (max-width:1120px){.pairbar{gap:9px}.pairbar .seg button{padding-inline:7px}}
+body.guided footer,body.guided .lead p{display:none}
+body.guided h1{font-size:24px}
+@media(min-width:1001px) and (max-height:850px){
+.bar{height:61px}.lead{padding:17px 0}.lead p{margin-top:3px}
+.controls{padding:16px 20px}.thumbs{padding:10px 0 13px;margin-bottom:12px}
+.control{margin:10px 0 6px}.profile{padding:10px 18px 7px}
+#presets{margin:7px 0 14px}.toolbar{padding:10px 16px}#chart{height:42px}
+footer{padding:14px 0}
+}
+@media(max-width:1000px){
+.bar{flex-wrap:wrap;height:auto;padding-top:12px}
+nav{order:3;width:100%;justify-content:center;height:50px}
+.layout{grid-template-columns:minmax(0,1fr)}
+.stage{height:48vw;min-height:310px;flex:none}
+.thumbs{max-width:400px}.tri{grid-template-columns:1fr 1fr}
+.tri article:last-child{grid-column:span 2;width:50%;justify-self:center}
+.readout,.summary,.pairbar{flex-wrap:wrap}.pairbar label{margin-left:0}
+.lead{padding:20px 0}.eyebrow{display:none}
+}
+@media(max-width:680px){
+.wrap{width:94%}.brand{font-size:15px;gap:7px}.brand small{font-size:9px}
+#full{display:none}.brand svg{width:30px}
+nav{gap:3px}nav button{padding:0 10px;font-size:14px}
+.lead p{font-size:13px}.toolbar,.pairbar{padding:10px;gap:9px;flex-wrap:wrap}
+.seg button{font-size:13px;padding:5px 9px}.mono{font-size:12px}
+.profile .row{flex-wrap:wrap;gap:3px}.stage{min-height:290px;padding:0 8px}
+.tri{grid-template-columns:1fr}.tri article:last-child{grid-column:auto;width:100%}
+.pairbar .seg{flex-basis:100%}#pw{width:32%}.legend{width:100%}
+.tag{font-size:11px;padding:3px 7px}.side .tag{top:3px;left:3px}
+.readout,.summary,footer{flex-direction:column;align-items:start}
+#guide .row{flex-wrap:wrap;gap:6px}#guide p{font-size:14px}
+#probe{white-space:normal;overflow-wrap:anywhere}
+}
+@media(min-width:1001px) and (max-height:969px){
+  .guided .bar{height:52px}
+  .guided .pairbar,.guided .toolbar{padding:7px 14px}
+  .guided .tri{margin:10px 0;gap:12px}
+  .guided article .row{padding:9px 16px}
+  .guided article p{padding:8px 16px 10px;line-height:1.55}
+  .guided #maps canvas{max-height:35vh;object-fit:contain;background:#10151d}
+  .guided .readout,.guided .summary{padding:10px 16px}
+  .guided .scale{margin-top:8px}
+  .guided .field{height:29vh}
+  .guided #guide{margin-top:10px;padding:8px 15px}
+  .guided #guide p{font-size:15px;line-height:1.45}
+}
+@media(min-width:1001px) and (max-height:730px){
+  .guided #chart{height:34px}
+  .guided #guide{display:grid;grid-template-columns:1fr auto;column-gap:12px}
+  .guided #guide .row{display:contents}
+  .guided #guide .row .stepActions{grid-row:1/3;grid-column:2;align-self:center}
+  .guided .field{height:27vh}
+}
+@media(min-width:1550px) and (min-height:970px){
+  .stage{min-height:45vh}
+  .controls{padding:26px}
+  .tri{margin:24px 0}
+  #guide p,.lead p,article p{font-size:17px}
+  #guide{padding:18px 22px}
+  .control{margin-top:24px}
+}
+
+/* 方案选择和实测指标沿用原有深色面板、青色结果标记。 */
+.compareBar,.compareBar label,.chosen,.locator,.locator label,.mapStats{display:flex;align-items:center;gap:10px}
+.compareBar,.mapStats{justify-content:space-between}
+.compareBar{padding:0 20px 12px;flex-wrap:wrap}
+.compareBar,.locator,.metrics,.mapStats{font-size:13px;color:var(--soft)}
+select{font:inherit;color:var(--ink);background:#10151e;border:1px solid #354354;border-radius:7px;padding:7px 10px;cursor:pointer}
+select:focus-visible,#overview:focus-visible{outline:2px solid var(--green)}
+#method .on,#mapMethod .on{color:var(--green);background:#183934}
+#method button{padding:4px 10px;font-size:13px}
+.controls{padding:16px 19px}
+.thumbs{gap:6px;padding:8px 0 12px;margin-bottom:10px;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.thumbs img{aspect-ratio:1.78}
+.thumbs span{padding:10px 0 2px;font-size:12px;background:linear-gradient(transparent,#06111ef5);text-shadow:0 1px 3px #000}
+.control{margin:9px 0 4px}
+#presets{gap:6px;margin:7px 0 13px}
+#presets button{padding:5px 4px;font-size:13px}
+.metrics{display:grid;gap:3px}
+.metrics>div{display:grid;grid-template-columns:1fr 1.35fr 1.6fr;gap:8px;align-items:baseline}
+.metrics strong{font:600 14px/1.5 Consolas,monospace;color:var(--ink)}
+.current b,.current strong{color:var(--green)}
+#stats{padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#chart{height:38px}
+.mapStats{padding:12px 21px;margin-bottom:10px;flex-wrap:wrap}
+.mapStats>strong{color:var(--ink);font-size:15px}
+.mapStats .metrics{flex:1;max-width:780px}
+#maps .toolbar,#scenes{flex-wrap:wrap}
+#scenes button{padding-inline:10px}
+#zoom{position:absolute;inset:12px 15px;display:flex;flex-direction:column;gap:12px}
+.details{display:flex;flex:1;min-height:0;gap:12px}
+.details>div{flex:1;min-width:0;position:relative}
+.details canvas{position:absolute;inset:0;height:100%;object-fit:contain}
+.details .tag{position:absolute;top:4px;left:4px}
+.locator{justify-content:center;gap:20px}
+#overview{width:auto;height:clamp(68px,10vh,112px);max-width:40%;cursor:crosshair;touch-action:none}
+#mag[type=range]{margin:0;width:120px}
+#zoomRatio{min-width:3em;color:var(--green)}
+#maps canvas{max-height:39vh;object-fit:contain;background:#10151d}
+@media(min-width:1001px) and (max-height:850px){
+ .bar{height:55px}.lead{padding:12px 0}.lead h1{font-size:26px}
+ .controls{padding:12px 16px}.thumbs{padding:6px 0 9px;margin-bottom:6px}.thumbs img{aspect-ratio:2}
+ .control{margin:4px 0 3px}.number{padding:2px 8px}#presets{margin:4px 0 10px}
+ #presets button{padding:4px}.primary{padding:8px}.compareBar{padding:0 16px 8px}
+ .profile{padding:10px 16px 6px}#chart{margin-top:4px}
+ .guided #presets button{padding:2px}
+ .guided .mapStats{padding-block:7px}
+}
+@media(max-width:1150px){
+ .seg button{padding-inline:8px}.metrics>div{grid-template-columns:1fr 1.4fr 1.7fr}
+}
+@media(max-width:1000px){
+ .thumbs{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .mapStats{align-items:stretch;flex-direction:column}
+}
+@media(max-width:680px){
+ .compareBar{padding:0 10px 10px;gap:7px}.chosen,.compareBar label{width:100%;justify-content:space-between}
+ .thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .thumbs img{aspect-ratio:1.8}.profile,.mapStats{padding:10px}
+ .metrics>div{grid-template-columns:1.1fr 1fr 1.25fr;font-size:11px;gap:4px}
+ .metrics strong{display:block;font-size:12px}
+ #view{width:100%;justify-content:space-between}#view button{font-size:12px;padding:6px 5px}
+ .locator{gap:8px;font-size:11px}#mag[type=range]{width:70px}
+ #overview{height:auto;width:34%}.locator label{gap:5px}
+ #zoom{inset:8px}.details{gap:6px}
+ #scenes{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ #scenes button{padding:4px}#maps canvas{max-height:none}
+}
+@media(min-width:1001px){
+ .guided #maps canvas{max-height:clamp(165px,calc(100vh - 680px),33vh)}
+ #zoom{flex-direction:row;align-items:stretch}
+ .details{min-width:0}
+ .locator{flex-direction:column;width:20%;gap:10px}
+ .locator p{font-size:12px;line-height:1.5;text-align:center}
+ #overview{width:auto;height:auto;max-width:100%;max-height:65%;object-fit:contain}
+ .locator label{justify-content:center;flex-wrap:wrap;gap:4px}
+ #mag[type=range]{width:60%;max-width:105px}
+ .locator>div{width:100%}
+}
+@media(min-width:1001px) and (max-height:850px){
+ .guided .readout{padding-block:6px}
+ .guided #maps .toolbar{gap:6px}
+ .guided #maps .seg button{padding-inline:7px}
+}
+
+@media(min-width:1001px) and (max-width:1150px){
+ .compareBar,.chosen,.compareBar label{gap:5px}
+ .compareBar{padding-inline:9px}
+ .compareBar select,#method button{padding-inline:6px}
+ .guided .toolbar{gap:4px;padding-inline:8px}
+ .guided .toolbar button{padding-inline:6px}
+ .guided .profile{padding:6px 10px}
+ .guided #stats{padding-bottom:5px;margin-bottom:4px}
+ .guided #chart{height:29px}
+}
+
+/* 区域保护沿用原图画布。标注层单独定位，不写入 RGB 或导出结果。 */
+#original{user-select:none}
+#boxes{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+#boxes span{position:absolute;border:2px solid #ffad58;box-shadow:0 0 0 1px #09131c99;pointer-events:none}
+#boxes span.drag{border-color:var(--green);background:#73e7cb20}
+#regionBar,#mapRegion{font-size:13px;color:var(--soft);gap:8px;flex-wrap:wrap}
+#regionBar{display:flex;padding:0 20px 10px}
+#regionBar button{font-size:13px;padding:3px 8px}
+#regionBar label{white-space:nowrap}
+#regionBar input{width:54px;font:13px Consolas,monospace;appearance:textfield;padding:5px 6px;border-radius:6px;border:1px solid #354354;background:#10151e;color:var(--ink)}
+#regionBar input::-webkit-inner-spin-button{appearance:none}
+#recommend:not(:disabled){background:#183934;border-color:#37685d;color:var(--green)}
+#boxCount{margin-left:auto;font-size:12px}
+#regionStatus{position:absolute;bottom:8px;max-width:94%;padding:4px 12px;border-radius:7px;background:#0b141fe8;color:var(--green);font-size:13px;pointer-events:none}
+#mapRegion{padding:6px 14px 0}
+#maps .toolbar{gap:8px}
+#maps .seg button{padding-inline:9px}
+#scenes{justify-content:center}
+#scenes button{font-size:13px;padding-inline:7px}
+.thumbs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.thumbs img{aspect-ratio:1.08}
+.thumbs span{letter-spacing:0;font-size:11px}
+#method button{padding-inline:8px}
+@media(min-width:1001px) and (max-height:850px){
+ .thumbs img{aspect-ratio:1.2}
+ .guided #regionBar{padding:0 14px 6px}
+ .guided #regionBar button{padding-block:2px}
+ .guided #maps .seg button{font-size:12px;padding:4px 6px}
+}
+@media(max-width:1180px){
+ #method button,#mapMethod button{font-size:12px;padding-inline:5px}
+ .compareBar{gap:5px;padding-inline:10px}
+ .chosen,.compareBar label{gap:5px}
+ #regionBar{padding-inline:10px;gap:5px}
+}
+@media(max-width:1000px){
+ .thumbs img{aspect-ratio:1.9}
+}
+@media(max-width:680px){
+ .chosen{flex-wrap:wrap}
+ #method,#mapMethod{width:100%;justify-content:space-between}
+ #method button,#mapMethod button{padding:5px 3px}
+ .thumbs img{aspect-ratio:1}
+ #boxCount{margin-left:0}
+ #scenes{grid-template-columns:repeat(5,1fr)}
+ #maps #scenes button{padding:4px 0;font-size:12px}
+}
+@media(min-width:1001px) and (max-height:850px){
+ .guided #maps canvas{max-height:clamp(120px,calc(100vh - 590px),28vh)}
+ .guided #maps .metrics>div{line-height:1.3}
+ .guided #guide{margin-top:6px}
+}
+@media(min-width:1001px) and (max-height:730px){
+ .guided #photo .profile{padding-block:5px}
+ .guided #stats{margin-bottom:3px;padding-bottom:4px}
+}
+
+/* 同向缩放共用原图选框。 */
+#commonPresets{padding:4px 6px;font-size:13px}
+.metrics small{display:block;font-weight:400;font-size:12px;color:var(--soft);white-space:nowrap}
+#stage[data-lift-tags="true"] .side .tag{top:auto;bottom:calc(100% + 6px);white-space:nowrap;padding:3px 6px}
+#stage[data-lift-tags="true"] #left .tag{left:auto;right:0}
+#stage[data-lift-tags="true"] #right .tag{left:0;right:auto}
+@media(max-width:680px){
+  .metrics small{white-space:normal;font-size:10px}
+  .metrics>div{grid-template-columns:1.3fr 1fr 1.25fr}
+}
+
+/* 课堂讲解保留对照图的显示空间，讲解与翻页按钮放在同一面板。 */
+.stepTitle,.stepActions{display:flex;align-items:center;gap:10px}
+.stepTitle{flex-wrap:wrap;gap:5px 14px}
+#progress{font:13px/1.5 Consolas,"Microsoft YaHei",monospace;color:var(--soft)}
+#next,.guided #tour{color:#09261f;background:var(--green);border-color:var(--green);font-weight:600}
+#next:hover,.guided #tour:hover{background:#a8f9e6}
+#tour{color:var(--green);border-color:#37685d}
+#guide button{min-width:70px}
+#guide .row{gap:8px}
+#guide{background:#14232a}
+#view,#mapMethod,#method{flex-wrap:wrap}
+#method button,#mapMethod button{font-size:13px;padding:5px 9px}
+#regionBar #boxesView{padding-left:0}
+#photos button span{line-height:1.5}
+#frames .field canvas{object-fit:contain}
+body.guided .lead{padding:8px 0}
+.guided #mapRegion{padding-top:3px}
+@media(min-width:1001px){
+ .guided .layout{grid-template-columns:minmax(0,1fr) clamp(306px,24vw,342px)}
+ .guided .profile{padding-block:9px}
+ .guided .stage{min-height:clamp(255px,calc(100vh - 555px),480px)}
+ .guided .toolbar,.guided .compareBar{padding-inline:15px}
+ .guided .toolbar{padding-block:9px}
+ .guided .compareBar{padding-bottom:8px}
+ .guided #guide{padding:10px 16px}
+ .guided .controls{padding:12px 16px}
+ .guided .thumbs img{aspect-ratio:1.28}
+ .guided #maps .tri{margin-block:14px}
+}
+@media(min-width:1001px) and (max-height:850px){
+ .guided #photo .stage{min-height:clamp(225px,calc(100vh - 495px),245px)}
+ .guided .controls{padding:8px 14px}
+ .guided .thumbs img{aspect-ratio:1.36}
+ .guided .profile{padding-block:5px}
+ .guided #stats{padding-bottom:4px;margin-bottom:4px}
+ .guided #guide{padding:7px 14px}
+ .guided #guide p{margin-top:3px}
+ .guided .toolbar{padding-block:6px}
+ .guided #regionBar{padding-bottom:5px}
+}
+@media(min-width:1001px) and (max-width:1180px){
+ .guided #view button,#method button,#mapMethod button{padding-inline:5px;font-size:12px}
+ .guided .compareBar{padding-inline:8px}
+}
+@media(max-width:1000px){
+ .guided .layout{grid-template-columns:100%}
+ .guided #guide{position:sticky;bottom:0;z-index:3}
+}
+@media(max-width:680px){
+ #method,#mapMethod{justify-content:space-between}
+ #method button,#mapMethod button{font-size:12px;padding:5px 4px}
+ .stepActions{gap:5px}
+ #guide button{min-width:0}
+ #guide{padding:10px 12px}
+ .guided .bar{padding-top:8px}
+ .guided .lead h1{font-size:20px}
+ .guided .stage{min-height:236px}
+ #view button{padding-inline:3px}
+ .guided #guide p{font-size:13px}
+ .guided #guide .row{gap:6px}
+ .guided .stepTitle{font-size:14px}
+ #progress{font-size:12px}
+}
+</style>
+<link rel="icon" href="data:,"><style>#wait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0e1219ed;z-index:100;color:#73e7cb}#wait b{font-size:22px}#wait span{margin:12px auto;color:#edf5ff}#wait button{margin:auto}</style></head>
+<body><div id="wait" role="status"><b>图像缩放实验室</b><span id="waiting">正在加载课堂样例…</span><button hidden id="again" onclick="location.reload()">重新加载</button></div>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 42 36" width="40" height="36" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 3H3v30h8M31 3h8v30h-8M11 9v18m6-22v26m8-26v26m6-22v18"/></svg><span>图像缩放实验室<small>MEDIA COMPUTING &nbsp; / &nbsp; 19</small></span></div>
+  <nav id="nav" aria-label="实验切换"><button class="on">图像缩放</button><button>中间结果</button><button>相邻帧</button></nav>
+  <div class="tools"><button id="tour" title="7 步课堂演示，约 90 秒"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span id="tourLabel">课堂演示</span></button><button id="full" title="全屏" aria-label="切换全屏"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button></div>
+</div></header>
+<main class="wrap">
+  <div class="lead">
+    <div><h1 id="title">内容感知图像缩放</h1><p id="subtitle">拖动白线，比较鸟喙的长度、眼睛的圆度和头部轮廓。</p></div>
+    <div class="eyebrow" id="section">01 &nbsp; / &nbsp; RESIZING</div>
+  </div>
+  <div role="alert" id="warning" hidden></div>
+  <section id="photo" class="layout">
+    <div class="panel visual">
+      <div class="toolbar">
+        <div class="seg" id="view"><button class="on">滑动对比</button><button>原图框选</button><button>并排对比</button><button>单图结果</button><button>同步放大</button></div>
+        <span class="mono" id="dims"></span>
+      </div>
+      <div class="compareBar">
+        <label>左侧对照 <select id="compare"></select></label>
+        <div class="chosen">右侧结果 <div class="seg" id="method"></div></div>
+      </div>
+      <div id="regionBar" hidden>
+        <button class="link" id="boxesView">原图框选</button>
+        <button id="recommend">加载推荐框</button>
+        <button id="undoBox">撤销</button><button id="clearBoxes">清空</button>
+        <label>强度 λ <input id="strength" type="number" min="0" max="1" step="any" inputmode="decimal"></label>
+        <label>衰减 σᵣ <input id="sigmaR" type="number" min="0" step="any" inputmode="decimal"> px</label>
+        <select id="commonPresets" aria-label="宽度与高度预设" hidden>
+          <option value="">宽 × 高预设</option>
+          <option value="8">等比 60%</option><option value="9">等比 125%</option>
+          <option value="10">60% × 80%</option><option value="11">150% × 125%</option>
+          <option value="5">75% × 100%</option><option value="6">100% × 125%</option>
+          <option value="7">75% × 125%</option>
+        </select>
+        <span id="boxCount" role="status"></span>
+      </div>
+      <div id="stage" class="stage">
+        <div class="side" id="left"><canvas id="uniform"></canvas><span class="tag refName">均匀缩放</span></div>
+        <div class="side" id="right"><canvas id="output"></canvas><span class="tag teal outName">原始 Sobel</span></div>
+        <div id="split"><canvas id="aware"></canvas><canvas id="standard"></canvas>
+          <div class="divider" id="divider"><b>‹ &nbsp; ›</b></div>
+          <input type="range" min="0" max="100" value="48" id="wipe" aria-label="对比分界线">
+        </div>
+        <div class="corner"><span class="tag refName">均匀缩放</span><span class="tag teal outName">原始 Sobel</span></div>
+        <div id="zoom" hidden>
+          <div class="details">
+            <div><canvas id="zoomLeft"></canvas><span class="tag refName"></span></div>
+            <div><canvas id="zoomRight"></canvas><span class="tag teal outName"></span></div>
+          </div>
+          <div class="locator">
+            <canvas id="overview" tabindex="0" aria-label="拖动或使用方向键定位放大区域"></canvas>
+            <div><p>拖动小图，定位同一输出区域</p>
+            <label>倍率 <input type="range" id="mag" min="2" max="6" step=".5" value="3"><output id="zoomRatio"></output></label></div>
+          </div>
+        </div>
+        <div id="original" class="side"><canvas></canvas><div id="boxes" aria-label="在原图上拖动以添加保护框"></div></div>
+        <div id="regionStatus" role="status" hidden></div>
+      </div>
+      <div class="profile">
+        <div id="stats" class="metrics"></div>
+        <div class="row"><strong id="profileTitle">水平像素跨度</strong><span class="muted" id="profileInfo"></span></div>
+        <canvas id="chart" width="1400" height="104" aria-label="各列平均像素跨度与均匀缩放的对比"></canvas>
+      </div>
+    </div>
+    <aside class="panel controls">
+      <div class="row"><h3>输入图像</h3><span id="inputSize" class="mono"></span>
+        <button id="openPhoto" class="link">导入图片</button></div>
+      <div id="photos" class="thumbs"></div>
+      <div class="row"><h3>目标尺寸</h3><button class="link" id="reset">恢复原尺寸</button></div>
+      <div class="control"><label for="width">宽度 <span class="ratio" id="wr"></span></label><div class="number"><input id="width" type="number" aria-label="目标宽度"> px</div></div>
+      <input type="range" id="w" aria-label="宽度滑块">
+      <div class="control"><label for="height">高度 <span class="ratio" id="hr"></span></label><div class="number"><input id="height" type="number" aria-label="目标高度"> px</div></div>
+      <input type="range" id="h" aria-label="高度滑块">
+      <div id="presets"><button>宽 68%</button><button>高 70%</button><button>宽 130%</button><button>宽 68% · 高 120%</button><button>宽 60%</button><button>宽 75%</button><button>高 125%</button><button>宽 75% · 高 125%</button></div>
+      <button class="primary" id="save"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2v10m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>导出右侧结果 PNG</button>
+    </aside>
+  </section>
+  <section id="maps" hidden>
+    <div class="toolbar panel">
+      <div class="seg" id="axis"><button class="on">水平方向 X</button><button>竖直方向 Y</button></div>
+      <div class="seg" id="mapMethod"></div>
+      <div class="seg" id="scenes"></div>
+    </div>
+    <div id="mapRegion" class="row" hidden><span id="mapRegionInfo"></span><button id="editRegion" class="link">返回原图框选</button></div>
+    <div class="tri">
+      <article class="panel"><div class="row"><h3 id="eTitle">梯度重要性</h3><code id="evar">E</code></div><canvas id="energy"></canvas><div class="scale"><span>低</span><i class="gray"></i><span>高</span></div><p id="eText">灰度图经 Sobel 差分，梯度幅值除以全图最大值。亮处对应更强的局部变化。</p></article>
+      <article class="panel"><div class="row"><h3>累计可压缩程度</h3><code id="uvar">uₓ</code></div><canvas id="cumulative"></canvas><div class="scale"><span>0</span><i class="vir"></i><span>1</span></div><p id="uText"></p></article>
+      <article class="panel"><div class="row"><h3>局部可压缩程度</h3><code id="svar">W · sₓ</code></div><canvas id="local"></canvas><div class="scale"><span>≤ 0.5 倍</span><i class="diverge"></i><span>≥ 2 倍</span></div><p>相邻累计值之差乘以轴长，白色为均分。蓝色区域少压缩，橙色区域多压缩。采用对数色阶，紫色为非正值。</p></article>
+    </div>
+    <div class="panel mapStats"><strong id="mapDims"></strong><div class="metrics" id="mapMetrics"></div></div>
+    <div class="panel readout"><strong>同点取样</strong><span id="probe" class="mono"></span><span id="residual"></span></div>
+  </section>
+  <section id="time" hidden>
+    <div class="panel pairbar">
+      <div class="seg" id="pairMode"><button class="on">缩放结果</button><button>位移差值图</button><button>输入帧</button></div>
+      <button id="openPair" class="link" title="同时选择两张同尺寸图片，按文件名自然排序">导入两帧</button>
+      <label for="pw">目标宽度</label><input id="pw" type="range" min="256" max="768" value="352"><output for="pw" class="mono" id="pv"></output>
+    </div>
+    <div class="tri" id="frames">
+      <article class="panel"><div class="row"><h3>第一帧</h3><code>t · 096</code></div><div class="field"><canvas id="frame0"></canvas></div><p id="f0"></p></article>
+      <article class="panel"><div class="row"><h3>第二帧 · 独立求解</h3><code>t + 1</code></div><div class="field"><canvas id="frame1"></canvas></div><p id="f1"></p></article>
+      <article class="panel"><div class="row"><h3>第二帧 · 双层约束</h3><code>t + 1</code></div><div class="field"><canvas id="frame2"></canvas></div><p id="f2"></p></article>
+    </div>
+    <div class="panel summary"><div><h3 id="reduction"></h3><p id="explain"></p></div><div class="legend"><div class="scale"><span>0</span><i class="heat"></i><span id="limit"></span></div>同坐标内部边界的绝对位移差</div></div>
+  </section>
+  <section class="panel" id="guide" hidden>
+    <div class="row"><div class="stepTitle"><span id="progress"></span><b id="step"></b></div><div class="stepActions"><button id="back">上一步</button> <button id="next">下一步</button> <button id="end">退出</button></div></div>
+    <p id="script" aria-live="polite"></p>
+  </section>
+  <footer><span>Zhang, Hu &amp; Martin · Shrinkability Maps for Content-Aware Video Resizing · 2008</span><span>Project 19 · 导入图片仅在本机处理</span></footer>
+</main>
+<input type="file" id="pick" hidden accept="image/png,image/jpeg,image/webp,image/bmp">
+<div role="status" id="working" hidden>正在本机计算，请稍候…</div>
+<script type="application/json" id="data">{"photos": [{"name": "海鸥", "w": 469, "h": 352, "png": "86528660e3597f.png", "sx": [0, 1320704], "sy": [1320704, 2641408], "residual": 1.3322676295501878e-15, "elapsed": 1.5698612220585346, "energy": [2641408, 3301760], "precision": 4, "A3": {"sx": [3301760, 4622464], "sy": [4622464, 5943168], "residual": 1.5543122344752192e-15, "elapsed": 1.5246939919888973, "energy": [5943168, 7263872], "precision": 8}, "url": "acc843ea5d8e03.bin"}, {"name": "蝴蝶", "w": 515, "h": 352, "png": "cc23bf0613311c.png", "sx": [0, 1450240], "sy": [1450240, 2900480], "residual": 1.5543122344752192e-15, "elapsed": 1.5544508695602417, "energy": [2900480, 3625600], "precision": 4, "A3": {"sx": [3625600, 5075840], "sy": [5075840, 6526080], "residual": 1.6653345369377348e-15, "elapsed": 1.5826461017131805, "energy": [6526080, 7976320], "precision": 8}, "url": "9aa34b15b7135e.bin"}, {"name": "飞机", "w": 530, "h": 352, "png": "7c0e341399cf5b.png", "sx": [0, 1492480], "sy": [1492480, 2984960], "residual": 9.992007221626409e-16, "elapsed": 1.7166011184453964, "energy": [2984960, 3731200], "precision": 4, "A3": {"sx": [3731200, 5223680], "sy": [5223680, 6716160], "residual": 1.1102230246251565e-15, "elapsed": 1.727978814393282, "energy": [6716160, 8208640], "precision": 8}, "box": [99, 102, 331, 192], "preset": {"sx": [8208640, 9701120], "sy": [9701120, 11193600], "residual": 1.2212453270876722e-15, "elapsed": 1.6992503888905048}, "url": "8cfcda719be870.bin"}, {"name": "双塔", "w": 519, "h": 352, "png": "4f8d3a280196ca.png", "sx": [0, 1461504], "sy": [1461504, 2923008], "residual": 1.7763568394002505e-15, "elapsed": 1.8337613977491856, "energy": [2923008, 3653760], "precision": 4, "A3": {"sx": [3653760, 5115264], "sy": [5115264, 6576768], "residual": 1.7763568394002505e-15, "elapsed": 1.619572501629591, "energy": [6576768, 8038272], "precision": 8}, "url": "4097f24a0d628e.bin"}, {"name": "论文图 2", "w": 624, "h": 352, "png": "d67a2523002e45.png", "sx": [0, 1757184], "sy": [1757184, 3514368], "residual": 1.5543122344752192e-15, "elapsed": 2.046631246805191, "energy": [3514368, 4392960], "precision": 4, "A3": {"sx": [4392960, 6150144], "sy": [6150144, 7907328], "residual": 2.220446049250313e-15, "elapsed": 2.01669130474329, "energy": [7907328, 9664512], "precision": 8}, "url": "acf8a9b3f83f13.bin"}, {"name": "海滩", "w": 528, "h": 352, "png": "7346dc9245fa8e.png", "sx": [0, 1486848], "sy": [1486848, 2973696], "residual": 2.1094237467877974e-15, "elapsed": 1.6083240620791912, "energy": [2973696, 3717120], "precision": 4, "A3": {"sx": [3717120, 5203968], "sy": [5203968, 6690816], "residual": 1.6653345369377348e-15, "elapsed": 1.635145328938961, "energy": [6690816, 8177664], "precision": 8}, "box": [253, 200, 285, 300], "preset": {"sx": [8177664, 9664512], "sy": [9664512, 11151360], "residual": 1.887379141862766e-15, "elapsed": 1.6207680776715279}, "url": "c06cb69959893b.bin"}, {"name": "白车", "w": 352, "h": 353, "png": "ee062f116d0ea3.png", "sx": [0, 994048], "sy": [994048, 1988096], "residual": 1.6653345369377348e-15, "elapsed": 1.0398922823369503, "energy": [1988096, 2485120], "precision": 4, "A3": {"sx": [2485120, 3479168], "sy": [3479168, 4473216], "residual": 1.5543122344752192e-15, "elapsed": 0.9987593814730644, "energy": [4473216, 5467264], "precision": 8}, "box": [82, 174, 352, 328], "preset": {"sx": [5467264, 6461312], "sy": [6461312, 7455360], "residual": 3.552713678800501e-15, "elapsed": 1.0428340174257755}, "url": "c463e7cd8fd7ce.bin"}, {"name": "雪人", "w": 442, "h": 352, "png": "416b8ddbe4e2d3.png", "sx": [0, 1244672], "sy": [1244672, 2489344], "residual": 1.5543122344752192e-15, "elapsed": 1.3449582532048225, "energy": [2489344, 3111680], "precision": 4, "A3": {"sx": [3111680, 4356352], "sy": [4356352, 5601024], "residual": 1.9984014443252818e-15, "elapsed": 1.3330290950834751, "energy": [5601024, 6845696], "precision": 8}, "box": [206, 68, 353, 233], "preset": {"sx": [6845696, 8090368], "sy": [8090368, 9335040], "residual": 2.1094237467877974e-15, "elapsed": 1.3540427200496197}, "url": "45259667ecf21f.bin"}, {"name": "糖果", "w": 405, "h": 352, "png": "c6a4a36cd2ec55.png", "sx": [0, 1140480], "sy": [1140480, 2280960], "residual": 1.5543122344752192e-15, "elapsed": 1.2524426877498627, "energy": [2280960, 2851200], "precision": 4, "A3": {"sx": [2851200, 3991680], "sy": [3991680, 5132160], "residual": 1.3322676295501878e-15, "elapsed": 1.2156207226216793, "energy": [5132160, 6272640], "precision": 8}, "box": [65, 289, 116, 337], "preset": {"sx": [6272640, 7413120], "sy": [7413120, 8553600], "residual": 1.6653345369377348e-15, "elapsed": 1.2155816592276096}, "url": "787012265d074b.bin"}, {"name": "哈利", "w": 703, "h": 344, "png": "e015d1435fba62.png", "sx": [0, 1934656], "sy": [1934656, 3869312], "residual": 1.7763568394002505e-15, "elapsed": 2.3063236996531487, "energy": [3869312, 4836640], "precision": 4, "A3": {"sx": [4836640, 6771296], "sy": [6771296, 8705952], "residual": 2.220446049250313e-15, "elapsed": 2.2410057485103607, "energy": [8705952, 10640608], "precision": 8}, "box": [157, 83, 266, 210], "preset": {"sx": [10640608, 12575264], "sy": [12575264, 14509920], "residual": 1.9984014443252818e-15, "elapsed": 2.3090935051441193}, "url": "5071b369d62dca.bin"}], "pair": {"w": 512, "h": 288, "png": ["873beb5d085850.png", "ede0c2ae61bf25.png"], "sx": [[0, 1179648], [1179648, 2359296], [2359296, 3538944]], "reference": [{"mean_px": 0.04554204672588686, "p95_px": 0.12218847268864862, "max_px": 0.4887461685023027, "mean_span_change_px": 0.01638820470782489}, {"mean_px": 0.0018014192968100833, "p95_px": 0.005905413759708721, "max_px": 0.062345706239117504, "mean_span_change_px": 0.0021105582518764067}], "url": "b793486f708506.bin"}, "settings": {"A3": {"alpha": 0.5, "sigma": 3.0, "epsilon": 0.003}, "region": {"strength": 0.5, "sigma_r": 7.0}}}</script>
+<script type="text/plain" id="solver">"use strict";
+// Worker for locally selected files. Reproduce Pillow RGB -> L and reflected Sobel.
+function gradient(rgba,w,h) {
+  const I=new Float32Array(w*h), E=new Float32Array(w*h);
+  for(let i=0;i<I.length;i++)
+    I[i]=((19595*rgba[4*i]+38470*rgba[4*i+1]+7471*rgba[4*i+2]+32768)>>16)/255;
+  let peak=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const l=x===0?1:x-1,r=x===w-1?w-2:x+1;
+    const t=(y===0?1:y-1)*w, b=(y===h-1?h-2:y+1)*w;
+    // numpy 在每次 Sobel 加减后保留 float32 精度。
+    const f=Math.fround;
+    const gx=f(f(f(I[t+r]-I[t+l])+2*f(I[y*w+r]-I[y*w+l]))+f(I[b+r]-I[b+l]));
+    const gy=f(f(f(I[b+l]-I[t+l])+2*f(I[b+x]-I[t+x]))+f(I[b+r]-I[t+r]));
+    E[y*w+x]=Math.hypot(gx,gy);
+    peak=Math.max(peak,E[y*w+x]);
+  }
+  if(peak) for(let i=0;i<E.length;i++) E[i]/=peak;
+  return E;
+}
+
+// §3.3–3.4. Store the five non-zero diagonals of the interior equations.
+// PCG preconditioner: solve all vertical tridiagonal blocks by LDLᵀ.
+function solve(E,w,h,prior) {
+  const n=w-1,N=n*h,field=()=>new Float64Array(N);
+  const a=field(), left=field(), up=field(), rhs=field(), u=field();
+  for(let y=0;y<h;y++) for(let x=0;x<n;x++){
+    const i=y*n+x, k=y*w+x;
+    const wl=E[k]||1e-6,wr=E[k+1]||1e-6;
+    a[i]+=wl+wr;
+    if(x) left[i]=-wl;
+    if(x===n-1) rhs[i]=wr;
+    if(y){
+      const v=1+.2*E[k];
+      up[i]=-v;a[i]+=v;a[i-n]+=v;
+    }
+    if(prior){
+      const t=1+.2*prior.E[k];
+      a[i]+=t;rhs[i]+=t*prior.u[i];
+    }
+    u[i]=prior?prior.u[i]:(x+1)/w;
+  }
+  const inv=field(), factor=field();
+  for(let i=0;i<N;i++){
+    factor[i]=i<n?0:up[i]*inv[i-n];
+    inv[i]=1/(a[i]-factor[i]*up[i]);
+  }
+  function apply(v,out){
+    for(let i=0;i<N;i++)out[i]=a[i]*v[i];
+    for(let i=1;i<N;i++){
+      out[i]+=left[i]*v[i-1];out[i-1]+=left[i]*v[i];
+    }
+    for(let i=n;i<N;i++){
+      out[i]+=up[i]*v[i-n];out[i-n]+=up[i]*v[i];
+    }
+  }
+  const r=field(),z=field(),d=field(),ad=field();
+  function precondition(){
+    z.set(r);
+    for(let i=n;i<N;i++)z[i]-=factor[i]*z[i-n];
+    for(let i=N-1;i>=0;i--)z[i]=inv[i]*z[i]-(i+n<N?factor[i+n]*z[i+n]:0);
+  }
+  function dot(x,y){
+    let sum=0;
+    for(let i=0;i<N;i++)sum+=x[i]*y[i];
+    return sum;
+  }
+  function residual(){
+    apply(u,r);
+    let error=0;
+    for(let i=0;i<N;i++){
+      r[i]=rhs[i]-r[i];error=Math.max(error,Math.abs(r[i]));
+    }
+    return error;
+  }
+  let error=residual();
+  if(error>1e-12){
+    precondition();d.set(z);
+    let rho=dot(r,z);
+    for(let it=0;it<3000;it++){
+      apply(d,ad);
+      const alpha=rho/dot(d,ad);
+      error=0;
+      for(let i=0;i<N;i++){
+        u[i]+=alpha*d[i];r[i]-=alpha*ad[i];
+        error=Math.max(error,Math.abs(r[i]));
+      }
+      if(error<1e-12)break;
+      precondition();
+      const next=dot(r,z),beta=next/rho;
+      for(let i=0;i<N;i++)d[i]=z[i]+beta*d[i];
+      rho=next;
+    }
+    error=residual();
+  }
+  if(!(error<1e-9)) throw Error("该素材求解未收敛，请换用另一张照片");
+  const s=new Float64Array(w*h);
+  for(let i=0;i<h;i++){
+    let prev=0;
+    for(let j=0;j<w;j++){
+      const v=j===w-1?1:u[i*n+j];
+      s[i*w+j]=v-prev;prev=v;
+    }
+  }
+  return {E,u,s,error};
+}
+
+// A3 与 Python 的 gaussian_filter(mode="mirror") 同样先纵后横。
+// 样例的参数随构建注入，时间模型始终读取原始 Sobel。
+function fuse(e,w,h,{alpha,sigma,epsilon}) {
+  const radius=Math.floor(4*sigma+.5);
+  const kernel=Float64Array.from({length:2*radius+1},(_,i)=>Math.exp(-.5*((i-radius)/sigma)**2));
+  const total=kernel.reduce((a,b)=>a+b);
+  function blur(input,n,count,stride,step) {
+    const out=new Float64Array(e.length), period=2*(n-1);
+    for(let i=0;i<n;i++) for(let k=-radius;k<=radius;k++) {
+      const t=((i+k)%period+period)%period;
+      const from=Math.min(t,period-t)*stride, weight=kernel[k+radius]/total;
+      for(let j=0;j<count*step;j+=step) out[i*stride+j]+=input[from+j]*weight;
+    }
+    return out;
+  }
+  const smooth=blur(blur(e,h,w,w,1),w,h,1,w);
+  return smooth.map((g,i)=>Math.max(epsilon,(1-alpha)*e[i]+alpha*Math.min(g,1)));
+}
+
+function bothAxes(e,w,h,first=solve(e,w,h)) {
+  const transpose=new Float64Array(e.length);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) transpose[x*h+y]=e[y*w+x];
+  const second=solve(transpose,h,w);
+  return {e,x:first.s,y:second.s,residual:Math.max(first.error,second.error)};
+}
+
+function processImages({buffers,w,h,settings,protectedEnergy}) {
+  const start=performance.now();
+  if(protectedEnergy) {
+    const maps=bothAxes(protectedEnergy,w,h);
+    maps.elapsed=(performance.now()-start)/1000;
+    return maps;
+  }
+  const e=gradient(buffers[0],w,h);
+  const first=solve(e,w,h);
+  if(buffers.length===2){
+    const e2=gradient(buffers[1],w,h);
+    const independent=solve(e2,w,h), linked=solve(e2,w,h,first);
+    return {maps:[first.s,independent.s,linked.s]};
+  }
+  const base=bothAxes(e,w,h,first);
+  base.elapsed=(performance.now()-start)/1000;
+  if(settings) {
+    const t=performance.now();
+    base.A3=bothAxes(fuse(e,w,h,settings.A3),w,h);
+    base.A3.elapsed=(performance.now()-t)/1000;
+  }
+  return base;
+}
+self.onmessage=({data})=>{
+  try{self.postMessage(processImages(data));}
+  catch(e){self.postMessage({error:e.message});}
+};
+</script>
+<script>"use strict";
+// Input rows are contiguous. Vertical s is packed transposed by demo.web.
+function decode64(s, Type = Float64Array) { if(s instanceof ArrayBuffer)return new Type(s);
+  // 老版本 Node.js 没有全局 atob，跨语言检查使用等价的字节解码。
+  const raw = typeof atob === "function" ? atob(s) : Buffer.from(s, "base64").toString("latin1");
+  const bytes = new Uint8Array(raw.length);
+  for (let i=0; i<raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new Type(bytes.buffer);
+}
+
+// 与 src/scaling.py 一致，先检查上界，再同时检查压缩总量和累计坐标末端。
+function lineEdges(s, target, out, scale=1) {
+  const n=s.length, residual=target/scale, k=n-residual, tol=1e-9/Math.max(1,scale);
+  let lo=0, hi=k;
+  if(k>0) {
+    const pos=s.filter(v=>v>0).sort();
+    let neg=0;
+    for(const v of s) if(v<0) neg+=v;
+    if(neg===0) {
+      if(pos.length<k) throw Error("当前比例超出可压缩范围");
+      // 仅上界需要整数排名。剩余压缩量和浮点目标不取整。
+      hi=1/pos[pos.length-Math.ceil(k)];
+    } else {
+      // 斜率相消时跳过水平段，选最大值平台左端。
+      const tiny=2*Math.abs(neg)*(n+1)*Number.EPSILON;
+      hi=0;
+      for(const v of pos) if((neg+=v)>tiny) {hi=1/v;break;}
+    }
+  }
+  out[0]=0;
+  for(let step=0;step<=100;step++) {
+    const factor=step===0?hi:lo+(hi-lo)/2;
+    let total=0;
+    for(let j=0;j<n;j++) {
+      const amount=k>0?Math.min(factor*s[j],1):factor*s[j];
+      total+=amount;
+      out[j+1]=out[j]+(1-amount);
+      if(out[j+1]<out[j]) throw Error("局部扩张会使边界反转，请降低倍率");
+    }
+    const end=out[n], enough=Math.abs(total-k)<=tol;
+    if(((k<=0 && scale===1)||enough)&&Math.abs(end-residual)<=tol) {
+      if(scale!==1) {
+        for(let i=n;i>0;i--) {
+          const positive=out[i]>out[i-1];
+          out[i]*=scale;
+          if(!Number.isFinite(out[i]) || (positive && out[i]<=out[i-1]*scale))
+            throw Error("合成缩放后边界异常");
+        }
+        if(Math.abs(out[n]-target)>1e-9) throw Error("合成缩放后端点超出容差");
+      }
+      let j=n;
+      while(j>0 && out[j]===out[n]) j--;
+      if(out[j]>=target) throw Error("校正末端会使正跨度消失或反转");
+      out.fill(target,j+1);
+      return out;
+    }
+    if(k<=0) break;
+    if(step===0) {
+      if(total<k-tol) throw Error("当前比例超出可压缩范围，请增大目标尺寸");
+    } else if(enough?end>residual:total<k) lo=factor;
+    else hi=factor;
+  }
+  throw Error("坐标映射未收敛，请调整目标尺寸");
+}
+
+function edgesFor(s, n, rows, target, scale=1) {
+  const edges=new Float64Array((n+1)*rows);
+  // 与批量实验的 np.linspace 一致，均匀缩放仅替换边界。
+  if(!s || target/n===scale) {
+    const step=target/n;
+    for(let i=0;i<rows;i++) {
+      for(let j=0;j<n;j++) edges[i*(n+1)+j]=j*step;
+      edges[i*(n+1)+n]=target;
+    }
+    return edges;
+  }
+  for (let i=0;i<rows;i++)
+    lineEdges(s.subarray(i*n,(i+1)*n),target,edges.subarray(i*(n+1),(i+1)*(n+1)),scale);
+  return edges;
+}
+
+// RGBA with alpha temporarily carrying the source pixel's mapped height.
+// Vertical traversal reads columns using strides, without rotating the image.
+function sampleLines(src, n, count, m, edges, vertical) {
+  if (n===m) return src;
+  const result=new Float64Array(4*m*count), stride=vertical ? 4*count : 4;
+  const weights=new Float64Array(m);
+  for (let r=0;r<count;r++) {
+    const si=vertical ? 4*r : 4*n*r, di=vertical ? 4*r : 4*m*r;
+    const e=edges.subarray(r*(n+1),(r+1)*(n+1));
+    if (m<n) {
+      weights.fill(0);
+      for (let i=0;i<n;i++) {
+        if(e[i+1]===e[i]) continue;
+        const from=si+i*stride;
+        for (let j=Math.floor(e[i]); j<e[i+1]; j++) {
+          const weight=Math.min(e[i+1],j+1)-Math.max(e[i],j);
+          weights[j]+=weight;
+          for (let c=0;c<4;c++) result[di+j*stride+c]+=src[from+c]*weight;
+        }
+      }
+      for(let j=0;j<m;j++){
+        if(!(Math.abs(weights[j]-1)<=1e-9)) throw Error("面积权重异常");
+        for(let c=0;c<4;c++) result[di+j*stride+c]/=weights[j];
+      }
+    } else {
+      let i=0;
+      for (let j=0;j<m;j++) {
+        while (e[i+1]<=j+.5) i++;
+        const z=Math.max(0,Math.min(n-1,i+(j+.5-e[i])/(e[i+1]-e[i])-.5));
+        const p=Math.floor(z), q=Math.min(p+1,n-1), a=z-p;
+        for (let c=0;c<4;c++)
+          result[di+j*stride+c]=(1-a)*src[si+p*stride+c]+a*src[si+q*stride+c];
+      }
+    }
+  }
+  return result;
+}
+
+// 对应 src/region_scaling.py。仅区域保护显式传入共同倍率。
+function commonScale(rx,ry) {
+  if(Math.max(rx,ry)<=1) return Math.max(rx,ry);
+  if(Math.min(rx,ry)>=1) return Math.min(rx,ry);
+  return 1;
+}
+function warp(rgb, w, h, tw, th, sx, sy, scale=1) {
+  const x=edgesFor(sx,w,h,tw,scale);
+  const src=Float64Array.from(rgb);
+  let y;
+  if (h!==th) {
+    y=edgesFor(sy,h,w,th,scale);
+    for (let i=0;i<h;i++) for (let j=0;j<w;j++) {
+      const t=j*(h+1)+i;
+      src[4*(i*w+j)+3]=y[t+1]-y[t];
+    }
+  }
+  let values=sampleLines(src,w,h,tw,x,false);
+  if (h!==th) {
+    if (tw!==w) {
+      y=new Float64Array(tw*(h+1));
+      for (let j=0;j<tw;j++) {
+        const offset=j*(h+1);
+        let sum=0;
+        for (let i=0;i<h;i++) y[offset+i+1]=(sum+=values[4*(i*tw+j)+3]);
+        if (!(sum>1e-9)) throw Error("某列没有有效高度，请调整宽高");
+        for (let i=1;i<=h;i++) y[offset+i]=y[offset+i]/sum*th;
+      }
+    }
+    values=sampleLines(values,h,tw,th,y,true);
+  }
+  const pixels=new Uint8ClampedArray(values.length);
+  for (let k=0;k<values.length;k++) pixels[k]=k%4===3 ? 255 : Math.floor(values[k]+.5);
+  // 双向情况下 y 是传递高度并归一化后的实际网格。
+  return {pixels,x,y, horizontal:spanStats(x,w),vertical:y?spanStats(y,h):{zero:0,max:1}};
+}
+
+function spanStats(edges,n) {
+  let zero=0,max=0;
+  for(let r=0;r<edges.length;r+=n+1) for(let j=r;j<r+n;j++) {
+    const span=edges[j+1]-edges[j];
+    if(span===0) zero++;
+    max=Math.max(max,span);
+  }
+  return {zero,max};
+}
+
+function displacement(x, previous, w, h) {
+  const delta=new Float64Array(w*h), inner=new Float64Array((w-1)*h);
+  let sum=0, i=0;
+  for (let r=0;r<h;r++) for (let j=1;j<w;j++) {
+    const p=r*(w+1)+j, d=Math.abs(x[p]-previous[p]);
+    delta[r*w+j-1]=d;
+    inner[i++]=d;
+    sum+=d;
+  }
+  inner.sort();
+  const t=(inner.length-1)*.95, a=Math.floor(t);
+  return {delta, mean:sum/inner.length, p95:inner[a]+(t-a)*(inner[Math.ceil(t)]-inner[a])};
+}
+</script>
+<script>"use strict";
+// 目标尺寸与框坐标均按 Python round 取整，恰好半像素时取偶数。
+const rounded=v=>v%1===.5?Math.round(v/2)*2:Math.round(v);
+
+// 对应 src/protection.py。输入完整精度的 A3，像素中心到最近矩形的高斯权重。
+function protectedImportance(a3,w,h,{boxes,strength,sigma_r}) {
+  if(!(strength>=0 && strength<=1 && sigma_r>0 && Number.isFinite(sigma_r)))
+    throw Error("强度须在 0 至 1 之间，衰减距离须为有限正数。");
+  if(!boxes.length || !strength) return a3;
+  const mask=new Float64Array(w*h);
+  for(const [l,t,r,b] of boxes) {
+    if(!(0<=l && l<r && r<=w && 0<=t && t<b && b<=h)) throw Error("保护框超出了图像。");
+    const dx2=Float64Array.from({length:w},(_,j)=>(Math.max(l-j-.5,0,j+.5-r)/sigma_r)**2);
+    for(let i=0;i<h;i++) {
+      const dy2=(Math.max(t-i-.5,0,i+.5-b)/sigma_r)**2;
+      for(let j=0;j<w;j++) {
+        const k=i*w+j;
+        mask[k]=Math.max(mask[k],Math.exp(-.5*(dx2[j]+dy2)));
+      }
+    }
+  }
+  // E_P = E_A3 + λ M (1 − E_A3)，不截断、不再次归一化。
+  return a3.map((v,i)=>v+strength*mask[i]*(1-v));
+}
+
+// 对应 demo.protect.drag_box。先取显示像素（包含松开位置），再映射半开端点。
+// 放大显示时直接按原图像素取样，保证单击选中一个像素且坐标不会越界。
+function dragBox(start,end,rect,w,h) {
+  function axis(a,b,offset,length,n) {
+    const m=Math.min(n,Math.max(1,rounded(length)));
+    const pixel=v=>Math.max(0,Math.min(m-1,Math.floor((v-offset)*m/length)));
+    const x=pixel(a), y=pixel(b);
+    return [rounded(Math.min(x,y)*n/m),rounded((Math.max(x,y)+1)*n/m)];
+  }
+  const [l,r]=axis(start.x,end.x,rect.left,rect.width,w);
+  const [t,b]=axis(start.y,end.y,rect.top,rect.height,h);
+  return [l,t,r,b];
+}
+</script>
+<script>"use strict";
+const $=id=>document.getElementById(id);
+const {photos,pair:sample,settings}=JSON.parse($("data").textContent);
+let pair=sample;
+$("data").remove();
+const show=(el,yes)=>{ el.hidden=!yes; };
+function active(id,ix) {
+  [...$(id).children].forEach((button,j)=>{
+    button.classList.toggle("on",ix===j);
+    button.setAttribute("aria-pressed",ix===j);
+  });
+}
+function bind(id,action) {
+  [...$(id).children].forEach((btn,i)=>btn.onclick=()=>action(i));
+}
+function canvas(c,w,h) {
+  c.width=w; c.height=h;
+  return c.getContext("2d",{willReadFrequently:true});
+}
+function paint(c,buf,w,h) {
+  canvas(c,w,h).putImageData(new ImageData(buf,w,h),0,0);
+}
+function rgb(im) {
+  const c=document.createElement("canvas"), ctx=canvas(c,im.naturalWidth,im.naturalHeight);
+  ctx.drawImage(im,0,0);
+  return ctx.getImageData(0,0,c.width,c.height).data;
+}
+const loadImage=async url=>{
+  const im=new Image(); im.src=url; await im.decode(); return im;
+};
+let photo, index=0, tw, th, view=0, section=0, axis=0, pairMode=0, step=-1;
+const captions=[
+  "拖动白线，比较鸟喙的长度、眼睛的圆度和头部轮廓。",
+  "观察蝴蝶翅膀的斑纹与外缘，再看两侧花朵和背景的间距。",
+  "对照机身、翼尖和两侧天空，观察各处承担的压缩量。",
+  "比较两座塔的宽度、窗拱和塔楼之间的间距。",
+  "观察论文图 2 中前景人物的脸宽、肩线与身体比例。",
+  "对照原始 Sobel 与 A3，放大观察人物内部，再试「高 125%」查看底部拉伸。",
+  "加载白车推荐框，对照车身宽度和车前路面、栏杆受到的挤压。",
+  "用推荐框保护雪人头部，观察面部轮廓，再看左侧人物。",
+  "对比左下方黄色糖果的形状，以及相邻糖果的位置变化。",
+  "观察眼镜的圆度与脸部宽度，再看框外的背景。"
+];
+const focusPoints=[[.54,.32],[.69,.52],[.49,.42],[.75,.44],[.35,.20],[.48,.67],[.57,.68],[.61,.44],[.22,.87],[.31,.43]];
+const width60=4;
+const presets=[[.68,1],[1,.7],[1.3,1],[.68,1.2],[.6,1],[.75,1],[1,1.25],[.75,1.25],[.6,.6],[1.25,1.25],[.6,.8],[1.5,1.25]];
+const dims=(w,h)=>w+" × "+h+" px";
+const names={uniform:"均匀缩放",A0:"原始 Sobel",A3:"A3 平滑融合",C:"A3＋区域保护"};
+const methods=Object.keys(names);
+let method="A0", compare="uniform", focusX=.5,focusY=.5;
+let cached;
+// 每张图独立保存框、参数和当前双向解。改变目标宽高只重建输出网格。
+let drag=null;
+const emptyRegion=()=>({...settings.region,boxes:[]});
+const protectedView=()=>method==="C" || compare==="C";
+const currentPreset=()=>presets.findIndex(([a,b])=>rounded(a*photo.w)===tw && rounded(b*photo.h)===th);
+function drawBoxes(extra=null) {
+  const layer=$("boxes");
+  layer.replaceChildren();
+  function mark([l,t,r,b],moving=false) {
+    const el=document.createElement("span");
+    if(moving) el.className="drag";
+    Object.assign(el.style,{left:100*l/photo.w+"%",top:100*t/photo.h+"%",
+      width:100*(r-l)/photo.w+"%",height:100*(b-t)/photo.h+"%"});
+    layer.append(el);
+  }
+  for(const box of photo.region.boxes) mark(box);
+  if(extra) mark(extra,true);
+}
+function regionInfo() {
+  const {boxes,strength}=photo.region;
+  if(!boxes.length) return "未框选 · 使用 A3";
+  if(!strength) return boxes.length+" 框 · λ 为 0，使用 A3";
+  return boxes.length+" 框 · ["+boxes.at(-1).join(",")+")";
+}
+function updateRegionUI() {
+  const {boxes,strength,sigma_r}=photo.region;
+  show($("regionBar"),view===1 || protectedView());
+  show($("commonPresets"),protectedView());
+  const selected=currentPreset();
+  $("commonPresets").value=selected>=5?String(selected):"";
+  $("boxesView").textContent=view===1?"查看对比":"编辑选框";
+  $("recommend").disabled=!photo.box;
+  $("recommend").title=photo.box?"恢复实验参数和保护框 ["+photo.box.join(",")+")":"此图可手动框选";
+  $("undoBox").disabled=$("clearBoxes").disabled=!boxes.length;
+  $("strength").value=strength;$("sigmaR").value=sigma_r;
+  $("boxCount").textContent=regionInfo();
+  $("boxCount").title=boxes.map(b=>"["+b.join(",")+")").join("  ");
+  if(view===1 && !drag) drawBoxes();
+  if(section===0) $("subtitle").textContent=view===1?
+    "在原图上拖动添加保护框，松开后计算。可连续画多个框，橙色标注不会导出。":
+    (index===0 && view!==0?"比较海鸥的鸟喙、眼睛和头部轮廓。":captions[index])||"自选图片仅在本机处理。";
+}
+function refreshRegion(p) {
+  if(p!==photo) return;
+  if(cached?.source===p) {delete cached.P;delete cached.C;}
+  updateLabels();
+  if(section===0) renderPhoto();
+  if(section===1) drawMaps();
+}
+async function applyRegion(region) {
+  const p=photo;
+  // 在原图上首次框选时，自动与未保护的 A3 对照。
+  if(!protectedView()) {method="C";compare="A3";}
+  p.job?.abort();
+  p.region=region;p.job=null;p.P=null;p.failure=null;
+  const {boxes,strength,sigma_r}=region;
+  if(!boxes.length || !strength) return refreshRegion(p);
+  const recommended=p.box && boxes.length===1 && p.box.every((v,i)=>v===boxes[0][i])
+    && strength===settings.region.strength && sigma_r===settings.region.sigma_r;
+  const e=protectedImportance(mapsFor("A3").e,p.w,p.h,region);
+  if(recommended) {
+    // 推荐框预计算只包含双向解，重要性图使用与自定义框相同的公式。
+    p.P=p.preset;
+    p.P.e=e;
+    return refreshRegion(p);
+  }
+  const job=p.job=new AbortController();
+  refreshRegion(p);
+  try {
+    const result=await compute(null,p.w,p.h,e,job.signal);
+    if(p.job===job) p.P=result;
+  } catch(err) {
+    if(p.job===job) p.failure=err.message+"。可撤销或清空保护框。";
+  } finally {
+    if(p.job===job) {
+      p.job=null;
+      refreshRegion(p);
+    }
+  }
+}
+function setupRegion() {
+  const layer=$("boxes");
+  const rect=ev=>dragBox(drag,ev,layer.getBoundingClientRect(),photo.w,photo.h);
+  layer.onpointerdown=ev=>{
+    if(ev.button!==0 || !ev.isPrimary || drag) return;
+    ev.preventDefault();
+    layer.setPointerCapture(ev.pointerId);
+    drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY};
+    drawBoxes(rect(ev));
+  };
+  layer.onpointermove=ev=>{if(drag?.id===ev.pointerId) drawBoxes(rect(ev));};
+  layer.onpointerup=ev=>{
+    if(drag?.id!==ev.pointerId) return;
+    const box=rect(ev);
+    drag=null;
+    applyRegion({...photo.region,boxes:[...photo.region.boxes,box]});
+  };
+  layer.onpointercancel=layer.onlostpointercapture=ev=>{
+    if(drag?.id===ev.pointerId) {drag=null;drawBoxes();}
+  };
+  $("undoBox").onclick=()=>applyRegion({...photo.region,boxes:photo.region.boxes.slice(0,-1)});
+  $("clearBoxes").onclick=()=>applyRegion({...photo.region,boxes:[]});
+  $("recommend").onclick=()=>applyRegion({...emptyRegion(),boxes:[photo.box]});
+  $("commonPresets").onchange=ev=>{
+    if(!ev.target.value)return;
+    view=view===1?2:view;
+    preset(Number(ev.target.value));
+  };
+  $("boxesView").onclick=()=>{view=view===1?2:1;renderPhoto();};
+  $("editRegion").onclick=()=>{view=1;page(0);};
+  for(const id of ["strength","sigmaR"]) {
+    const input=$(id);
+    input.onchange=()=>{
+      const strength=$("strength").valueAsNumber,sigma_r=$("sigmaR").valueAsNumber;
+      if(!(strength>=0 && strength<=1 && sigma_r>0 && Number.isFinite(sigma_r))) {
+        updateRegionUI();
+        $("warning").textContent="请输入 0 至 1 的保护强度和大于 0 的衰减距离。";
+        show($("warning"),true);
+        return;
+      }
+      applyRegion({...photo.region,strength,sigma_r});
+    };
+    input.onkeydown=ev=>{if(ev.key==="Enter")input.blur();};
+  }
+}
+
+function mapsFor(key) {
+  if(key==="C") return mapsFor("P");
+  if(key==="uniform") return {};
+  if(key==="P" && !photo.P) {
+    if(photo.job || photo.failure) throw Error(photo.failure||"正在本机求解保护区域…");
+    return mapsFor("A3");
+  }
+  const map=key==="A0"?photo:photo[key];
+  if(!map.x) {
+    map.x=decode64(map.sx);map.y=decode64(map.sy);
+    map.e??=decode64(map.energy,map.precision===8?Float64Array:Float32Array);
+    delete map.sx;delete map.sy;delete map.energy;
+  }
+  return map;
+}
+function outputFor(key) {
+  if(key==="C" && !photo.P && !photo.job && !photo.failure) return outputFor("A3");
+  let scale=1;
+  if(key==="C") {
+    const {w,h}=photo;
+    scale=commonScale(tw/w,th/h);
+    // 等比预设的像素尺寸会分别取整，直接复用等距网格。
+    if(tw*h===th*w || [8,9].includes(currentPreset())) return outputFor("uniform");
+    if(scale===1) return outputFor("P");
+  }
+  if(!cached || cached.source!==photo || cached.w!==tw || cached.h!==th)
+    cached={source:photo,w:tw,h:th};
+  if(!cached[key]) {
+    const {x,y}=mapsFor(key);
+    cached[key]=warp(photo.rgb,photo.w,photo.h,tw,th,x,y,scale);
+  }
+  return cached[key];
+}
+function updateLabels(){
+  $("compare").value=compare;
+  for(const id of ["method","mapMethod"]) active(id,methods.indexOf(method));
+  for(const el of document.querySelectorAll(".refName")) el.textContent=names[compare];
+  for(const el of document.querySelectorAll(".outName")) el.textContent=names[method];
+}
+function chooseMethod(key,left=false) {
+  if(left) {
+    if(key===method) method=compare;
+    compare=key;
+  } else {
+    if(key===compare) compare=method;
+    method=key;
+  }
+  updateLabels();
+  if(section===1) drawMaps();
+  else { if(view===1) setView(0);renderPhoto(); }
+}
+function setPhoto(i) {
+  const prev=photo;
+  const ratio=prev?[tw/prev.w,th/prev.h]:presets[width60];
+  const selected=prev?presets.find(([a,b])=>rounded(a*prev.w)===tw&&rounded(b*prev.h)===th):null;
+  photo=(presentation?.photos || photos)[i];index=i;drag=null;
+  photo.region??=emptyRegion();
+  // 并排对比时避开机尾和论文示例里的人物头部。
+  $("stage").dataset.tagPosition=({飞机:"bottom","论文图 2":"right"})[photo.name]||"default";
+  if(!photo.rgb) photo.rgb=rgb(photo.img);
+  [focusX,focusY]=focusPoints[i]||[.5,.5];
+  active("photos",i); active("scenes",i);
+  $("inputSize").textContent=dims(photo.w,photo.h);
+  for (const [k,name] of [["w","width"],["h","height"]]) {
+    for (const slider of [$(k),$(name)]) {
+      slider.min=Math.round(photo[k]/2); slider.max=Math.round(photo[k]*1.5);
+    }
+  }
+
+  paint($("original").querySelector("canvas"),photo.rgb,photo.w,photo.h);
+  const [wf,hf]=selected||ratio;
+  updateLabels();
+  size(rounded(wf*photo.w),rounded(hf*photo.h));
+  if (section===1) drawMaps();
+}
+function preset(i) {
+  const [a,b]=presets[i]||[1,1];
+  size(rounded(a*photo.w),rounded(b*photo.h));
+}
+function size(w,h) {
+  tw=Math.max(+$("w").min,Math.min(+$("w").max,Math.round(w)));
+  th=Math.max(+$("h").min,Math.min(+$("h").max,Math.round(h)));
+  $("w").value=$("width").value=tw;
+  $("h").value=$("height").value=th;
+  $("wr").textContent=Math.round(100*tw/photo.w)+"%";
+  $("hr").textContent=Math.round(100*th/photo.h)+"%";
+  active("presets",currentPreset());
+  if (section===0) renderPhoto();
+}
+function setView(i) {
+  view=i; active("view",i);updateRegionUI();
+  show($("split"),!i); show(document.querySelector(".corner"),!i);
+  show($("left"),i===2); show($("right"),i===2||i===3); show($("original"),i===1);
+  show($("zoom"),i===4);
+  $("dims").textContent=i===1 ? dims(photo.w,photo.h) : dims(tw,th);
+  fit();
+}
+function fit() {
+  if (section!==0 || !photo) return;
+  if(view===4) { if(!$("save").disabled)drawZoom();return; }
+  const stage=$("stage"), width=stage.clientWidth-34, height=stage.clientHeight-28;
+  const share=view===2 ? (width-13)/2 : width;
+  const scale=view===1?Math.min(share/photo.w,height/photo.h):
+    view===2?Math.min(share/tw,height/th):
+    Math.min(share/Math.max(photo.w,tw),height/Math.max(photo.h,th));
+  stage.dataset.liftTags=view===2 && tw*scale<170 && stage.clientHeight-th*scale>=74;
+  for (const name of ["split","left","right","original"])
+    $(name).style.width=Math.max(1,(name==="original"?photo.w:tw)*scale)+"px";
+}
+function drawZoom() {
+  const mag=+$("mag").value, mini=$("overview");
+  const box=$("zoomLeft").getBoundingClientRect();
+  // 以完整结果在同一窗格的显示比例为基准，两视图共用一个源矩形。
+  if(!box.width || !box.height) return;
+  const scale=mag*Math.min(box.width/tw,box.height/th);
+  const w=Math.min(tw,box.width/scale),h=Math.min(th,box.height/scale);
+  const x=Math.max(0,Math.min(tw-w,focusX*tw-w/2)),y=Math.max(0,Math.min(th-h,focusY*th-h/2));
+  $("zoomRatio").textContent=mag+"×";
+  for(const [id,src] of [["zoomLeft","uniform"],["zoomRight","output"]]){
+    const c=$(id),ctx=canvas(c,Math.ceil(w*mag),Math.ceil(h*mag));
+    ctx.drawImage($(src),x,y,w,h,0,0,c.width,c.height);
+  }
+  const ctx=canvas(mini,tw,th);
+  ctx.drawImage($("output"),0,0);
+  ctx.fillStyle="#07132188";ctx.beginPath();
+  ctx.rect(0,0,tw,th);ctx.rect(x,y,w,h);ctx.fill("evenodd");
+  ctx.strokeStyle="#73e7cb";ctx.lineWidth=Math.max(1,tw/90);ctx.strokeRect(x,y,w,h);
+}
+function locate(ev) {
+  const rect=$("overview").getBoundingClientRect();
+  const scale=Math.min(rect.width/tw,rect.height/th);
+  focusX=Math.min(1,Math.max(0,.5+(ev.clientX-rect.left-rect.width/2)/(scale*tw)));
+  focusY=Math.min(1,Math.max(0,.5+(ev.clientY-rect.top-rect.height/2)/(scale*th)));
+  drawZoom();
+}
+function wipe(value) {
+  $("wipe").value=value;
+  $("divider").style.left=value+"%";
+  $("standard").style.clipPath="inset(0 "+(100-value)+"% 0 0)";
+}
+function metrics(el,keys) {
+  el.replaceChildren();
+  for(const key of keys){
+    const {horizontal,vertical}=outputFor(key);
+    const zero=100*horizontal.zero/(photo.w*photo.h);
+    const row=document.createElement("div");
+    if(key===method) row.className="current";
+    row.innerHTML="<b>"+names[key]+"</b><span>水平零跨度 <strong>"+zero.toFixed(3)+"%</strong></span>"+
+      "<span>最大竖直跨度 <strong>"+vertical.max.toFixed(3)+" px</strong></span>";
+    row.title="水平零跨度 "+horizontal.zero+" / "+(photo.w*photo.h)+"，竖直零跨度 "+vertical.zero+"，竖直峰值取实际重采样网格";
+    if(protectedView() && photo.P && (key===compare || key===method)) {
+      const [dx,dy]=boxRates(key,...photo.region.boxes.at(-1));
+      const detail=document.createElement("small");
+      detail.textContent=Number.isFinite(dy)?"最近框 "+dx.toFixed(3)+" × "+dy.toFixed(3):"框内有整行重合";
+      row.querySelector("b").append(detail);
+    }
+    el.append(row);
+  }
+}
+function renderPhoto() {
+  const {w,h}=photo;
+  const waiting=protectedView() && (photo.job || photo.failure);
+  $("regionStatus").textContent=photo.failure||"正在本机求解，可继续框选或撤销…";
+  show($("regionStatus"),!!waiting);
+  if(waiting) {
+    $("save").disabled=true;
+    show($("warning"),false);
+    document.querySelector(".profile").style.visibility="hidden";
+    $("stage").style.visibility="";
+    setView(view);
+    for(const el of $("stage").children) if(el!==$("original") && el!==$("regionStatus")) show(el,false);
+    return;
+  }
+  document.querySelector(".profile").style.visibility="";
+  let result;
+  try {
+    result=outputFor(method);
+    const reference=outputFor(compare);
+    for (const id of ["output","aware"]) paint($(id),result.pixels,tw,th);
+    for (const id of ["uniform","standard"]) paint($(id),reference.pixels,tw,th);
+    metrics($("stats"),[compare,method]);
+    show($("warning"),false);$("save").disabled=false;
+    $("stage").style.visibility="";
+    show(document.querySelector(".profile"),true);
+  } catch(e) {
+    $("save").disabled=true;
+    $("stage").style.visibility=view===1?"":"hidden";
+    setView(view);
+    show(document.querySelector(".profile"),false);
+    $("warning").textContent=e.message;show($("warning"),true);
+    return;
+  }
+  setView(view);
+  if(protectedView() && view!==1) {
+    const r=commonScale(tw/w,th/h);
+    $("subtitle").textContent=photo.P?
+      "共同倍率 r = "+r.toFixed(4)+"。两轴共同的缩放按比例完成，剩余形变按内容分配。下方显示最近一个框的宽、高倍率。":
+      !photo.region.strength?"强度为 0，结果与 A3 相同。调高 λ 可启用保护。":
+      (photo.box?"加载推荐框，或点击「原图框选」拖动选区。":"点击「原图框选」拖动选区。")+"未框选时，区域保护与 A3 相同。";
+  }
+  const vertical=tw===w && th!==h;
+  const n=vertical?h:w, count=vertical?w:h, target=vertical?th:tw;
+  const edges=vertical?result.y:result.x;
+  const avg=new Float64Array(n);
+  for (let r=0;r<count;r++) for(let i=0;i<n;i++) {
+    const j=r*(n+1)+i;
+    avg[i]+=(edges[j+1]-edges[j])/count;
+  }
+  $("profileTitle").textContent=vertical?"每行平均映射高度":"每列平均映射宽度";
+  $("profileInfo").textContent="实线 · "+names[method]+"　虚线 · 均匀 "+(target/n).toFixed(2)+" px";
+  const c=$("chart"), g=c.getContext("2d"), W=c.width, H=c.height;
+  g.clearRect(0,0,W,H);
+  const min=Math.min(...avg), range=Math.max(.2,Math.max(...avg)-min);
+  const yPos=v=>H-10-(H-20)*(v-min)/range;
+  g.beginPath();
+  avg.forEach((v,i)=>g.lineTo(i*W/(n-1),yPos(v)));
+  g.strokeStyle="#73e7cb";g.lineWidth=3;g.stroke();
+  g.lineTo(W,H);g.lineTo(0,H);
+  const gradient=g.createLinearGradient(0,0,0,H);
+  gradient.addColorStop(0,"#73e7cb55");gradient.addColorStop(1,"#73e7cb00");
+  g.fillStyle=gradient;g.fill();
+  g.beginPath();g.setLineDash([9,7]);g.strokeStyle="#ffcc89";g.lineWidth=2;
+  g.moveTo(0,yPos(target/n));g.lineTo(W,yPos(target/n));g.stroke();g.setLineDash([]);
+}
+function heat(c,values,w,h,palette,normalize) {
+  const pixels=new Uint8ClampedArray(w*h*4);
+  values.forEach((v,i)=>{
+    const t=Math.max(0,Math.min(1,normalize(v)))*(palette.length-1);
+    const j=Math.min(palette.length-2,Math.floor(t)), f=t-j;
+    for(let k=0;k<3;k++) pixels[i*4+k]=palette[j][k]*(1-f)+palette[j+1][k]*f;
+    pixels[i*4+3]=255;
+  });
+  paint(c,pixels,w,h);
+}
+function drawMaps() {
+  const {w,h}=photo, uniform=method==="uniform", protectedMap=method==="C";
+  const busy=protectedMap && (photo.job || photo.failure);
+  show($("mapRegion"),protectedMap);
+  $("mapRegionInfo").textContent=busy?(photo.failure||"正在本机求解保护区域…"):regionInfo();
+  for(const el of document.querySelectorAll("#maps .tri,#maps .mapStats,#maps .readout")) show(el,!busy);
+  if(busy) return;
+  if(protectedMap && photo.P) $("mapRegionInfo").textContent+=" · 共同倍率 r = "+commonScale(tw/w,th/h).toFixed(4)+"，换尺寸复用双向解";
+  const map=mapsFor(method),{x,y}=map;
+  const a3=method==="A3", {alpha,sigma,epsilon}=settings.A3;
+  const {strength,sigma_r}=photo.region;
+  // 均匀缩放直接使用等距边界。用常量场示意，不计为一次数值求解。
+  const e=uniform?new Float64Array(w*h).fill(1):map.e;
+  $("eTitle").textContent=uniform?"等权示意":protectedMap?"区域保护重要性":a3?"平滑融合重要性":"梯度重要性";
+  $("evar").textContent=uniform?"1":protectedMap?"Eₚ":a3?"E′":"E";
+  $("eText").textContent=uniform?"均匀缩放直接等分目标宽高。这里用常量 1 表示各处权重相同。":
+    protectedMap?"Eₚ = E′ + λ M (1 − E′)。在 A3 上按到矩形的距离高斯衰减，多框取最大权重。λ = "+strength+"，σᵣ = "+sigma_r+" px。":
+    a3?"将原始梯度与高斯平滑图融合，让边缘影响邻域。α = "+alpha+"，σ = "+sigma+"，重要性下限 ε = "+epsilon+"，融合后不再归一化。":
+    "灰度图经 Sobel 差分，梯度幅值除以全图最大值。轮廓较亮，低纹理的物体内部也可能很暗。";
+  $("mapDims").textContent=photo.name+" · "+dims(tw,th);
+  const keys=["A0","A3"];
+  if(!photo.job && !photo.failure && (photo.P || protectedView())) keys.push("C");
+  if(uniform) keys.push("uniform");
+  try {metrics($("mapMetrics"),keys);show($("warning"),false);}
+  catch(err){$("mapMetrics").replaceChildren();$("warning").textContent=err.message;show($("warning"),true);}
+  const n=axis?h:w, rows=axis?w:h;
+  const u=new Float64Array(w*h), s=new Float64Array(w*h);
+  for (let r=0;r<rows;r++) {
+    let v=0;
+    for(let j=0;j<n;j++){
+      const i=axis?j*w+r:r*w+j, d=uniform?1/n:(axis?y:x)[r*n+j];
+      s[i]=n*d;u[i]=(v+=d);
+    }
+  }
+  active("axis",axis);
+  $("uvar").textContent=axis?"uᵧ":"uₓ";
+  $("svar").textContent=axis?"H · sᵧ":"W · sₓ";
+  $("uText").textContent=(axis?"上、下":"左、右")+"边界固定为 0 和 1。内部节点等于相邻节点的加权平均，色带越密，局部越容易压缩。";
+  $("residual").textContent=uniform?"等距网格 · 无需求解":"双向求解 "+map.elapsed.toFixed(2)+" s　最大残差 "+map.residual.toExponential(2);
+  heat($("energy"),e,w,h,[[0,0,0],[255,255,255]],v=>v);
+  heat($("cumulative"),u,w,h,[[39,21,76],[37,83,139],[35,142,145],[105,198,124],[254,233,105]],v=>v);
+  heat($("local"),s,w,h,[[183,0,216],[57,123,212],[246,247,237],[253,130,67]],v=>v<=0?0:Math.max(1,2+Math.log2(v))/3);
+  function probe(a,b) {
+    const j=Math.min(w-1,Math.max(0,Math.floor(a*w)));
+    const i=Math.min(h-1,Math.max(0,Math.floor(b*h))), p=i*w+j;
+    $("probe").textContent="("+j+", "+i+")　"+$("evar").textContent+" = "+e[p].toFixed(4)+"　u = "+u[p].toFixed(4)+"　相对倍率 "+s[p].toFixed(3);
+  }
+  for(const c of document.querySelectorAll("#maps canvas")) {
+    c.onpointermove=c.onpointerdown=ev=>{
+      const scale=Math.min(c.clientWidth/w,c.clientHeight/h);
+      probe(.5+(ev.offsetX-c.clientWidth/2)/(scale*w),.5+(ev.offsetY-c.clientHeight/2)/(scale*h));
+    };
+  }
+  const box=protectedMap && photo.region.boxes.at(-1);
+  if(box) probe((box[0]+box[2])/(2*w),(box[1]+box[3])/(2*h));
+  else probe(.5,.4);
+}
+
+function renderPair() {
+  const {w,h}=pair, target=+$("pw").value;
+  $("pv").textContent=dims(target,h);
+  active("pairMode",pairMode);
+  $("frames").querySelector("code").textContent=pair===sample?"t · 096":"t";
+  if (pair.target!==target) {
+    try {
+      pair.out=pair.maps.map((s,i)=>warp(pair.rgb[+!!i],w,h,target,h,s));
+      show($("warning"),false);
+    } catch (e) {
+      if(target===w)throw e;
+      $("pw").value=pair.target||w;
+      renderPair();
+      $("warning").textContent=e.message+"，已恢复上一个有效宽度。";
+      show($("warning"),true);
+      return;
+    }
+    pair.stats=pair.out.slice(1).map(f=>displacement(f.x,pair.out[0].x,w,h));
+    pair.target=target;
+  }
+  const [a,b]=pair.stats, vmax=.2;
+  show(document.querySelector(".legend"),pairMode===1);
+  $("frames").querySelectorAll("h3").forEach((el,i)=>{
+    el.textContent=(pairMode===2?["第一帧 · 输入","第二帧 · 独立解输入","第二帧 · 双层解输入"]:
+      ["第一帧","第二帧 · 独立求解","第二帧 · 双层约束"])[i];
+  });
+  for(let i=0;i<3;i++) {
+    const c=$("frame"+i);
+    if(pairMode===2) paint(c,pair.rgb[+!!i],w,h);
+    else if(pairMode===1 && i) heat(c,pair.stats[i-1].delta,w,h,
+      [[16,23,38],[40,98,157],[56,211,189],[255,218,103]],v=>v/vmax);
+    else paint(c,pair.out[i].pixels,target,h);
+    if(i) {
+      const m=pair.stats[i-1];
+      $("f"+i).innerHTML="<b>"+m.mean.toFixed(4)+" px</b>平均绝对位移差　·　P95 "+m.p95.toFixed(4)+" px";
+    }
+  }
+  $("f0").innerHTML="<b>"+(pairMode===2?w:target)+" × "+h+"</b>首帧由静态模型求解，作为共同参照";
+  $("limit").textContent="≥ 0.2 px";
+  $("reduction").textContent=a.mean<1e-10 ? "原宽不变，两种映射均为恒等映射" :
+    "双层约束使平均位移差"+(b.mean<=a.mean?"下降 ":"上升 ")+Math.abs(100*(1-b.mean/a.mean)).toFixed(1)+"%";
+  $("explain").textContent=pairMode===2 ?
+    (pair===sample?"MDN 的 CC0 开花视频，相邻帧间隔约 33 毫秒。":"导入顺序为 "+pair.label+"。")+"下方指标来自所选目标宽度的缩放结果。" :
+    "只比较映射变化，排除左右固定端点。差值越小，形变越稳定。快速运动或切镜头时，固定坐标约束可能跟不上主体。";
+}
+const titles=["内容感知图像缩放","从梯度到可压缩程度","相邻两帧的形变连续性"];
+const subtitles=["","移动指针，在三幅图中读取同一位置的数值。切换方向可查看另一组解。",
+  "按相同目标宽度缩放。第二帧分别独立求解，或通过时间边连接到已固定的第一帧。"];
+const en=["RESIZING","SHRINKABILITY","TEMPORAL COHERENCE"];
+function page(i) {
+  section=i;
+  active("nav",i);
+  ["photo","maps","time"].forEach((id,j)=>show($(id),i===j));
+  $("title").textContent=titles[i];
+  $("subtitle").textContent=i?subtitles[i]:captions[index]||"自选图片仅在本机处理。";
+  $("section").textContent="0"+(i+1)+"  /  "+en[i];
+  show($("warning"),false);
+  [renderPhoto,drawMaps,renderPair][i]();
+}
+// 每一步都显式恢复图片、目标、方案和视图，支持按任意顺序回看。
+function scene(i,ratio,mode=0,key="A0",left="uniform",tab=0,direction=0) {
+  method=key;compare=left;axis=direction;view=mode;
+  $("mag").value=3;
+  section=-1;
+  setPhoto(i);
+  if(key==="C") applyRegion({...emptyRegion(),boxes:[photo.box]});
+  preset(ratio);wipe(48);page(tab);
+}
+// 沿用 validation92 的固定选区，坐标按原图像素计，右、下端不含。
+// 课堂数字从本步实际输出的边界读取，不按预设比例估算。
+function regionWidth(key,left,top,right,bottom) {
+  const x=outputFor(key).x;
+  let width=0,zero=0;
+  for(let row=top;row<bottom;row++){
+    const start=row*(photo.w+1);
+    width+=x[start+right]-x[start+left];
+    for(let j=start+left;j<start+right;j++) if(x[j]===x[j+1]) zero++;
+  }
+  return {mean:width/((bottom-top)*(right-left)),zero};
+}
+// 与 demo.validation_metrics.roi_metrics 一致，在实际竖直网格按覆盖长度加权。
+function boxRates(key,l,t,r,b) {
+  const {x,y}=outputFor(key);
+  let dx=0,dy=0;
+  for(let i=t;i<b;i++) {
+    const row=i*(photo.w+1),start=x[row+l],end=x[row+r];
+    if(end<=start) return [NaN,NaN];
+    let height=0;
+    for(let j=Math.floor(start);j<end;j++) {
+      const p=j*(photo.h+1)+i;
+      height+=(Math.min(end,j+1)-Math.max(start,j))*(y?y[p+1]-y[p]:1);
+    }
+    dx+=(end-start)/(r-l);
+    dy+=height/(end-start);
+  }
+  return [dx/(b-t),dy/(b-t)];
+}
+const inner=key=>regionWidth(key,262,228,276,242);
+function timeSlide(mode) {
+  if(pair!==sample) selectPair(sample);
+  $("pw").value=352;pairMode=mode;page(2);
+}
+// 每个预设都只使用课前准备好的静态解或相邻帧样例。
+const tour=[
+  ["飞机 · 机身与天空","15 秒",()=>{
+    const pct=key=>(100*regionWidth(key,166,123,316,173).mean).toFixed(1)+"%";
+    return "同样缩到原宽的 60%，机身选区在均匀缩放下保留 "+pct("uniform")+"，在 Sobel 下保留 "+pct("A0")+"。看两侧天空变窄了多少。";
+  },()=>scene(2,width60,2)],
+  ["飞机 · 压缩分配","10 秒","从左到右看。梯度突出轮廓，随机游走给出累计值，相邻差分得到局部可压缩程度。蓝色少压缩，橙色多压缩。",()=>scene(2,width60,0,"A0","uniform",1)],
+  ["海滩 · A3 缓解过度压缩","17 秒",()=>{
+    const a=inner("A0"),b=inner("A3");
+    return "剪影内部梯度低。A3 将边缘重要性向周围平滑传播，并设置下限。躯干 14 × 14 选区内，水平零跨度像素从 "+a.zero+" 个降至 "+b.zero+" 个。";
+  },()=>scene(5,width60,4,"A3","A0")],
+  ["雪人 · 框选重要区域","12 秒","橙框指定要保护的头部。框内提高重要性，框外用高斯衰减平滑过渡。可以清空再加载推荐框，也可以直接进入下一步。",()=>scene(7,10,1,"C","A3")],
+  ["雪人 · 先分离共同倍率","16 秒",()=>{
+    const r=commonScale(tw/photo.w,th/photo.h);
+    return "宽 60%、高 80%，共同倍率约为 "+Math.round(100*r)+"%，剩余横向倍率约为 "+Math.round(100*tw/photo.w/r)+"%。先算剩余形变，再乘共同倍率，只重采样一次。观察头部和左侧人物。";
+  },()=>scene(7,10,2,"C","A3")],
+  ["相邻帧 · 固定第一帧","10 秒","两帧都缩到 352 像素宽。第二帧独立求解可能产生抖动，双层模型用时间边连接第一帧与第二帧的同坐标节点。",()=>timeSlide(0)],
+  ["相邻帧 · 检查映射稳定性","10 秒",()=>{
+    const [a,b]=pair.stats;
+    return "颜色越亮，位移差越大。这两帧的平均绝对位移差从 "+a.mean.toFixed(5)+" 降至 "+b.mean.toFixed(5)+" 像素。快速运动和切镜头仍可能破坏对应关系。";
+  },()=>timeSlide(1)]
+];
+
+// 课堂演示临时使用独立的框选状态，退出时恢复自由操作的图片、视图和导入帧。
+let presentation=null;
+function guide(i) {
+  if(i>=tour.length || i<0) {
+    if(!presentation) return;
+    const saved=presentation;
+    for(const p of saved.photos) p.job?.abort();
+    presentation=null;step=-1;
+    show($("guide"),false);document.body.classList.remove("guided");
+    $("tourLabel").textContent="课堂演示";
+    section=-1;
+    method=saved.method;compare=saved.compare;axis=saved.axis;view=saved.view;
+    setPhoto(saved.index);size(saved.tw,saved.th);
+    focusX=saved.focusX;focusY=saved.focusY;
+    $("mag").value=saved.mag;wipe(saved.wipe);
+    if(pair!==saved.pair) selectPair(saved.pair);
+    $("pw").value=saved.pw;pairMode=saved.pairMode;
+    page(saved.section);
+    return;
+  }
+  if(!presentation) {
+    presentation={index,tw,th,method,compare,axis,view,section,focusX,focusY,pair,pairMode,
+      pw:$("pw").value,mag:$("mag").value,wipe:$("wipe").value,
+      photos:photos.map(p=>({...p,region:emptyRegion(),job:null,P:null,failure:null}))};
+    $("tourLabel").textContent="退出演示";
+  }
+  step=i;show($("guide"),true);document.body.classList.add("guided");
+  const [title,duration,description,display]=tour[i];
+  $("step").textContent=title;
+  $("progress").textContent=(i+1)+" / "+tour.length+"　·　"+duration;
+  $("back").disabled=i===0;$("next").textContent=i===tour.length-1?"完成":"下一步";
+  display();
+  $("script").textContent=typeof description==="function"?description():description;
+  window.scrollTo(0,0);
+}
+function selectPair(value) {
+  pair=value;
+  $("pw").min=Math.round(pair.w*.5);
+  $("pw").max=Math.round(pair.w*1.5);
+  $("pw").value=Math.round(pair.w*352/512);
+  $("openPair").textContent=pair===sample?"导入两帧":"恢复样例";
+  pairMode=pair===sample?0:2;
+  renderPair();
+}
+
+function compute(buffers,w,h,protectedEnergy,signal) {
+  const blob=new Blob([$("solver").textContent],{type:"text/javascript"});
+  const url=URL.createObjectURL(blob);
+  const worker=new Worker(url);
+  return new Promise((resolve,reject)=>{
+    worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
+    worker.onerror=()=>reject(Error("无法启动求解器，请使用新版 Chrome 或 Edge"));
+    signal?.addEventListener("abort",()=>reject(signal.reason),{once:true});
+    worker.postMessage({buffers,w,h,settings,protectedEnergy});
+  }).finally(()=>{worker.terminate(); URL.revokeObjectURL(url);});
+}
+
+async function importFiles(files,isPair) {
+  if(!files.length)return;
+  show($("warning"),false);show($("working"),true);
+  const images=[];
+  try {
+    if(files.length!==(isPair?2:1))throw Error("请选择两张同尺寸图片，文件名较小的为第一帧。");
+    files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+    for(const file of files)images.push(await createImageBitmap(file));
+    const {width,height}=images[0];
+    if(images.some(im=>im.width!==width||im.height!==height))
+      throw Error("两帧尺寸不同，无法建立同坐标时间边。");
+    const scale=Math.min(1,320/width,240/height);
+    const w=Math.round(width*scale),h=Math.round(height*scale);
+    if(Math.min(w,h)<3)throw Error("请使用宽高均至少为 3 像素的常规比例图片。");
+    const c=document.createElement("canvas"),ctx=canvas(c,w,h);
+    ctx.imageSmoothingQuality="high";
+    const buffers=images.map(im=>{
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(im,0,0,w,h);
+      return ctx.getImageData(0,0,w,h).data;
+    });
+    const maps=await compute(buffers,w,h);
+    guide(-1);
+    if(isPair)selectPair({w,h,...maps,rgb:buffers,label:files.map(f=>f.name).join(" → ")});
+    else {
+      const img=await loadImage(c.toDataURL());img.alt="";
+      photos.push({name:"自选图",img,rgb:buffers[0],w,h,...maps});
+      refreshAlbum();
+      $("openPhoto").textContent="恢复样例";
+      view=0;setPhoto(photos.length-1);
+    }
+  } catch(e) {
+    $("warning").textContent=e.name==="InvalidStateError"?"无法解码，请使用 JPEG、PNG 或 WebP 图片。":e.message;
+    show($("warning"),true);
+  } finally { images.forEach(im=>im.close());show($("working"),false); }
+}
+
+function refreshAlbum() {
+  $("photos").replaceChildren();$("scenes").replaceChildren();
+  photos.forEach((p,i)=>{
+    const b=document.createElement("button"),title=document.createElement("span");
+    p.img.alt="";title.textContent=p.name;b.append(p.img,title);$("photos").append(b);
+    const tab=document.createElement("button");tab.textContent=p.name;$("scenes").append(tab);
+    b.onclick=tab.onclick=()=>prepareOnline([i],()=>{if(presentation)guide(-1);setPhoto(i)});
+  });
+}
+const waiting=document.getElementById('wait');
+const requests=new Map();
+async function ensure(p){
+ if(!p.url)return;
+ if(requests.has(p))return requests.get(p);
+ const get=async()=>{
+  let last;
+  for(let n=0;n<3;n++)try{
+   const res=await fetch(p.url+(n?'?retry='+n:''),{signal:AbortSignal.timeout(45000)});
+   if(!res.ok)throw Error(res.status);
+   const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+   const part=pos=>data.slice(...pos);
+   if(p===sample)p.sx=p.sx.map(part);
+   else for(const m of [p,p.A3,p.preset])if(m)for(const k of ['sx','sy','energy'])if(m[k])m[k]=part(m[k]);
+   delete p.url;
+   return;
+  }catch(e){last=e}
+  requests.delete(p);throw last;
+ };
+ const task=get();requests.set(p,task);return task;
+}
+async function prepareOnline(group,action){
+ waiting.hidden=false;
+ $('waiting').textContent='正在载入'+group.map(i=>photos[i].name).join('、')+'…';
+ try{await Promise.all(group.map(i=>ensure(photos[i])));waiting.hidden=true;action()}
+ catch(err){failOnline(err)}
+}
+function failOnline(err){
+ waiting.hidden=false;$('waiting').textContent='加载未完成，请检查网络或使用新版浏览器。';$('again').hidden=false;console.error(err);
+}
+async function initialize() {
+  await Promise.all([ensure(photos[0]),ensure(sample),...photos.map(async p=>{p.img=await loadImage(p.png)})]);
+
+  for(const p of photos) {
+    delete p.png;
+  }
+  refreshAlbum();
+  pair.rgb=await Promise.all(pair.png.map(async url=>rgb(await loadImage(url))));
+  pair.maps=pair.sx.map(s=>decode64(s));
+  const count=photos.length;
+  const choose=isPair=>{
+    $("pick").value="";$("pick").multiple=isPair;
+    $("pick").onchange=ev=>importFiles([...ev.target.files],isPair);
+    $("pick").click();
+  };
+  $("openPhoto").onclick=()=>{
+    if(presentation) {guide(-1);page(0);}
+    if(photos.length===count)return choose(false);
+    photos.pop().job?.abort();refreshAlbum();
+    $("openPhoto").textContent="导入图片";setPhoto(index===count?0:index);
+  };
+  $("openPair").onclick=()=>{
+    if(presentation) {guide(-1);page(2);}
+    if(pair===sample) choose(true);else selectPair(sample);
+  };
+  setupRegion();
+  for(const key of methods) {
+    $("compare").add(new Option(names[key],key));
+    for(const group of ["method","mapMethod"]) {
+      const button=document.createElement("button");
+      button.textContent=names[key];button.dataset.key=key;
+      button.onclick=()=>chooseMethod(key);
+      $(group).append(button);
+    }
+  }
+  $("compare").onchange=e=>chooseMethod(e.target.value,true);
+  $("mag").oninput=drawZoom;
+  const mini=$("overview");
+  mini.onpointerdown=ev=>{mini.setPointerCapture(ev.pointerId);locate(ev);};
+  mini.onpointermove=ev=>{if(mini.hasPointerCapture(ev.pointerId)) locate(ev);};
+  mini.onkeydown=ev=>{
+    const vec={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+    if(!vec)return;
+    ev.stopPropagation();ev.preventDefault();
+    focusX=Math.min(1,Math.max(0,focusX+.04*vec[0]));
+    focusY=Math.min(1,Math.max(0,focusY+.04*vec[1]));
+    drawZoom();
+  };
+  bind("nav",i=>{guide(-1);page(i);});
+  bind("axis",i=>{axis=i;drawMaps();});
+  bind("presets",i=>{if(view===1)setView(0);preset(i);});
+  bind("pairMode",i=>{pairMode=i;renderPair();});bind("view",i=>{view=i;renderPhoto();});
+  $("pw").oninput=renderPair;
+  $("reset").onclick=()=>preset(-1);
+  $("wipe").oninput=ev=>wipe(ev.target.value);
+  for(const [slider,name] of [["w","width"],["h","height"]]) {
+    const change=ev=>{
+      if(view===1) setView(0);
+      if(!ev.target.value) {size(tw,th);return;}
+      if(slider==="w") size(+ev.target.value,th);else size(tw,+ev.target.value);
+    };
+    $(slider).oninput=change; $(name).onchange=change;
+    $(name).onkeydown=e=>{if(e.key==="Enter")e.target.blur();};
+  }
+  const save=(c,name)=>{
+    const a=document.createElement("a");
+    a.href=c.toDataURL();a.download=name+".png";a.click();
+  };
+  $("save").onclick=()=>save($("output"),photo.name+"_"+names[method]+"_"+tw+"x"+th);
+  for(let i=0;i<3;i++){
+    const c=$("frame"+i);
+    c.title="点击保存当前图像";c.tabIndex=0;
+    c.setAttribute("role","button");c.setAttribute("aria-label","保存第 "+(i+1)+" 列图像");
+    c.onclick=()=>save(c,["first","independent","linked"][i]+
+      ["_output","_delta","_source"][i===0&&pairMode===1?0:pairMode]);
+    c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();c.click();}};
+  }
+  $("tour").onclick=()=>step<0?prepareOnline([2,5,7],()=>guide(0)):guide(-1);
+  $("back").onclick=()=>guide(step-1);$("next").onclick=()=>guide(step+1);
+  $("end").onclick=()=>guide(-1);
+  document.addEventListener("keydown",ev=>{
+    if(step<0)return;
+    if(ev.key==="Escape")return guide(-1);
+    if(["INPUT","SELECT"].includes(ev.target.tagName))return;
+    if(ev.key==="ArrowRight")guide(step+1);
+    if(ev.key==="ArrowLeft" && step>0)guide(step-1);
+  });
+  const root=document.documentElement;
+  const fullscreen=()=>document.fullscreenElement || document.webkitFullscreenElement;
+  const enter=root.requestFullscreen || root.webkitRequestFullscreen;
+  const leave=document.exitFullscreen || document.webkitExitFullscreen;
+  show($("full"),!!(enter && leave));
+  $("full").onclick=async()=>{
+    try {
+      if(fullscreen()) await leave.call(document);
+      else await enter.call(root);
+    } catch {
+      $("warning").textContent="浏览器未允许全屏，请使用浏览器的全屏菜单。";
+      show($("warning"),true);
+    }
+  };
+  for(const type of ["fullscreenchange","webkitfullscreenchange"]) document.addEventListener(type,()=>{
+    $("full").title=fullscreen()?"退出全屏":"全屏";
+    $("full").setAttribute("aria-pressed",String(!!fullscreen()));
+    requestAnimationFrame(fit);
+  });
+  // 下一帧再更新画布尺寸，避免在布局通知内触发新的尺寸变化。
+  new ResizeObserver(()=>requestAnimationFrame(fit)).observe($("stage"));
+  setPhoto(0);wipe(48);
+  document.body.dataset.ready="true";waiting.hidden=true;
+  for(const i of [2,5,7])ensure(photos[i]).catch(()=>{});
+  if(location.hash==="#demo")$("tour").click();
+}
+initialize().catch(failOnline);
+</script>
+</body></html>
